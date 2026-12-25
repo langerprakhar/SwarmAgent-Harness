@@ -31,3 +31,25 @@ HELDOUT = {
                                         harm_unref=(0.0, 0.1, 0.4, 0.3, 0.6, 0.7)),
     "H8_open_budget_dear_verify": Scenario("held", **BASE, verify=2.0),
 }
+
+
+def confirm(n: int = 12, seed: int = 2026) -> dict:
+    """Second held-out set: drawn at random, so nobody chose which shapes to include."""
+    import random
+    r = random.Random(seed)
+    out = {}
+    for i in range(n):
+        hot = r.uniform(0.2, 1.0)   # how harmful stale contracts are in this project
+        out[f"C{i + 1:02d}"] = Scenario(
+            "confirm", n_agents=r.choice((3, 4, 6, 8, 12)), n_tasks=r.choice((30, 40, 60)),
+            dep_density=r.uniform(1.5, 6.0), undeclared=r.uniform(0.0, 0.4), scan_recall=r.uniform(0.5, 0.95),
+            scan_false=r.uniform(0.05, 0.35), change_rate=r.uniform(0.05, 0.5), side_changes=r.uniform(0.2, 1.0),
+            delay=r.uniform(0.5, 12.0), loss=r.uniform(0.0, 0.3), misreport=r.uniform(0.0, 0.3),
+            harm_ref=(0.0, 0.05 * hot, 0.4 * hot, 0.3 * hot, 0.95 * hot, 0.98 * hot),
+            harm_unref=(0.0, 0.01, 0.1 * hot, 0.05 * hot, 0.25 * hot, 0.3 * hot),
+            effort=r.choice((20.0, 40.0, 80.0)), hetero=r.uniform(0.0, 0.5),
+            late_rework=r.uniform(0.25, 0.75), early_rework=r.uniform(0.1, 0.35),
+            test_sensitivity=r.uniform(0.75, 0.98), refresh_base=r.uniform(1.0, 6.0), verify=r.uniform(0.1, 3.0),
+            judge=r.uniform(0.3, 1.2), judge_miss=r.uniform(0.02, 0.2), judge_false=r.uniform(0.02, 0.2),
+            coord_budget=r.choice((0.02, 0.04, 0.08, None)))
+    return out

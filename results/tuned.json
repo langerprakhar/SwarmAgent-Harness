@@ -4,5 +4,6 @@
  "random_matched": 0,
  "ledger_topk": 0,
  "stale_prompt": 1,
- "cfac": 2
+ "cfac": 2,
+ "cfac_sched": 1
 }

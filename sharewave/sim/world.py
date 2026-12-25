@@ -263,17 +263,31 @@ class World:
             return not any(o.comp in task.deps or task.comp in o.deps for o in live)
         return True
 
+    def coupling(self, task: Task) -> float:
+        direct = shared = 0
+        for o in self.running.values():
+            direct += (o.comp in task.deps) + (task.comp in o.deps)
+            shared += len(o.deps & task.deps)
+        return self.pol.interference(task.effort, direct, shared) if direct or shared else 0.0
+
     def assign(self):
         while self.idle:
             options = [t for t in self.tasks if self.ready(t)]
             if not options:
                 return
+            loss = {t.id: self.coupling(t) for t in options}
+            cap = self.pol.wait_above
+            if cap is not None and self.running:
+                options = [t for t in options if loss[t.id] <= cap * t.effort]
+                if not options:
+                    return  # waiting costs less than working beside a task that will invalidate this one
             a = min(self.idle)
             if self.pol.skill_match:
                 a, task = max(((a, t) for a in self.idle for t in options),
-                              key=lambda p: (self.speed[p[0]][p[1].type], self.children[p[1].id], -p[1].id, -p[0]))
+                              key=lambda p: (self.speed[p[0]][p[1].type] - loss[p[1].id] / p[1].effort,
+                                             self.children[p[1].id], -p[1].id, -p[0]))
             else:
-                task = options[0]
+                task = min(options, key=lambda t: (loss[t.id] / t.effort, t.id))
             self.idle.discard(a)
             self.m.wait += self.t - self.idle_since[a]
             task.state, task.owner, task.start = "running", a, self.t

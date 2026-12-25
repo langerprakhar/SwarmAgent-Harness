@@ -96,6 +96,12 @@ class Policy:
 
     def restart(self) -> None: ...
 
+    def interference(self, effort: float, direct: int, shared: int) -> float:
+        """Expected tokens lost by running a task beside work it is coupled to.  0 means do not care."""
+        return 0.0
+
+    wait_above: float | None = None  # leave an agent idle when every option costs more than this share
+
 
 # ---------------------------------------------------------------- baselines
 class Independent(Policy):
@@ -130,6 +136,9 @@ class Periodic(Policy):
 class VersionCheck(Policy):
     """Refresh when any declared dependency has a newer version."""
     name = "version_check"
+
+    def __init__(self, serialize=False, name=None):
+        self.serialize, self.name = serialize, name or self.name
 
     def decide(self, ctx, rng):
         hit = [c.id for c in ctx.new if c.declared]
@@ -167,6 +176,9 @@ class StalePrompt(Policy):
 class SpeculativeVerify(Policy):
     """Speculative integration on every relevant change (Crystal-style); refresh only on failure."""
     name = "speculative_verify"
+
+    def __init__(self, serialize=False, name=None):
+        self.serialize, self.name = serialize, name or self.name
 
     def decide(self, ctx, rng):
         hit = [c.id for c in ctx.pending if c.declared or c.referenced]
@@ -215,7 +227,8 @@ class Oracle(Policy):
     """Upper bound with perfect knowledge of harm.  Not a competitor."""
     name = "oracle"
 
-    def __init__(self):
+    def __init__(self, serialize=False, name=None):
+        self.serialize, self.name = serialize, name or self.name
         self.oracle = None  # the simulator installs the hidden truth here
 
     def decide(self, ctx, rng):
@@ -238,11 +251,13 @@ class HindsightFreshness(Policy):
 
     def __init__(self, labels="hindsight", explore=0.0, use_freshness=True, use_deps=True, use_value=True,
                  use_verify=True, use_judge=True, use_conflict=True, use_recipients=True, persistent=True, learn=True,
-                 learn_costs=True, skill_match=True, forget=1.0, threshold=0.5, prior_logit=-1.0, pace=1.0, name=None):
+                 learn_costs=True, skill_match=True, forget=1.0, threshold=0.5, prior_logit=-1.0, pace=1.0, schedule=False, wait_above=None, name=None):
         self.labels, self.explore = labels, explore
         self.use_freshness, self.use_deps, self.use_value = use_freshness, use_deps, use_value
         self.use_verify, self.use_conflict, self.use_recipients = use_verify, use_conflict, use_recipients
         self.use_judge, self.pace = use_judge, pace
+        self.schedule, self.wait_above = schedule, wait_above
+        self.rate = [0.2, 5.0]  # running mean of "a change to a declared dependency did harm"
         self.persistent, self.learning, self.learn_costs = persistent, learn, learn_costs
         self.skill_match, self.threshold = skill_match, threshold
         self._prior = {"prior_logit": prior_logit, "forget": forget}
@@ -338,6 +353,15 @@ class HindsightFreshness(Policy):
     def learn(self, change, harmed, source):
         if self.learning and source == self.labels:
             self.model.update(self.x(change), float(harmed))
+            if change.declared:
+                self.rate[1] += 1
+                self.rate[0] += (float(harmed) - self.rate[0]) / self.rate[1]
+
+    def interference(self, effort, direct, shared):
+        """Placement by learned harm: avoid starting a task beside work likely to invalidate it."""
+        if not self.schedule:
+            return 0.0
+        return effort * self.shares["late"][0] * (1 - (1 - self.rate[0]) ** (direct + 0.25 * shared))
 
     def observe_rework(self, stage, share):
         if self.learning and self.learn_costs:
@@ -349,3 +373,4 @@ class HindsightFreshness(Policy):
         if not self.persistent:
             self.model = HarmModel(**self._prior)
             self.shares = {"late": [0.5, 4.0], "early": [0.25, 4.0]}
+            self.rate = [0.2, 5.0]

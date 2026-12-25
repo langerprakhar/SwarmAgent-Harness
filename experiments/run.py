@@ -11,7 +11,7 @@ from pathlib import Path
 from sharewave.policy import engine as E
 from sharewave.sim.world import Scenario, simulate, variant
 
-from .scenarios import BASE, DEV, HELDOUT
+from .scenarios import BASE, DEV, HELDOUT, confirm
 
 OUT = Path(__file__).resolve().parent.parent / "results"
 TRAIN_SEEDS = range(0, 30)
@@ -26,6 +26,8 @@ GRID = {
     "random_matched": [lambda r=r: E.RandomMatched(r) for r in (0.05, 0.1, 0.2, 0.4)],
     "ledger_topk": [lambda k=k: E.ModelJudge("ledger_topk", top_k=k) for k in (1, 2, 3, 5)],
     "stale_prompt": [lambda c=c: E.StalePrompt(c) for c in (0.5, 0.7, 0.85, 1.0)],
+    "cfac_sched": [lambda w=w: E.HindsightFreshness(pace=2.0, schedule=True, wait_above=w, name="cfac_sched")
+                   for w in (None, 0.05, 0.1, 0.2)],
     "cfac": [lambda p=p: E.HindsightFreshness(pace=p) for p in (0.0, 1.0, 2.0, 4.0)],
 }
 FIXED = {
@@ -33,7 +35,9 @@ FIXED = {
     "version_check": E.VersionCheck, "speculative_verify": E.SpeculativeVerify,
     "coagent_push": lambda: E.ModelJudge("coagent_push"),
     "central": lambda: E.ModelJudge("central", declared_only=True, serialize=True),
-    "oracle": E.Oracle,
+    "serial_verify": lambda: E.SpeculativeVerify(True, "serial_verify"),
+    "serial_version": lambda: E.VersionCheck(True, "serial_version"),
+    "oracle": E.Oracle, "serial_oracle": lambda: E.Oracle(True, "serial_oracle"),
 }
 
 
@@ -77,14 +81,17 @@ def _tune(job):
             for n, sc in DEV.items() for s in TUNE_SEEDS]
 
 
-def tune():
-    rows = pmap(_tune, [(n, i) for n, g in GRID.items() for i in range(len(g))])
-    best = {}
-    for n, g in GRID.items():
+def tune(only=None):
+    grid = {n: g for n, g in GRID.items() if only in (None, n)}
+    rows = pmap(_tune, [(n, i) for n, g in grid.items() for i in range(len(g))])
+    best = chosen() if only else {}
+    for n, g in grid.items():
         score = [sum(r["correct_per_mtok"] for r in rows if r["policy"] == n and r["cfg"] == i) / 200
                  for i in range(len(g))]
         best[n] = max(range(len(g)), key=score.__getitem__)
-        print(n, [round(x, 3) for x in score], "->", best[n])
+        extra = [{k: round(sum(r[k] for r in rows if r["policy"] == n and r["cfg"] == i) / 200, 2)
+                  for k in ("coord_failures", "makespan", "correct")} for i in range(len(g))]
+        print(n, [round(x, 3) for x in score], "->", best[n], extra)
     (OUT / "tuned.json").write_text(json.dumps(best, indent=1))
 
 
@@ -104,18 +111,25 @@ def main_study():
     save("main", pmap(_eval, split(jobs)))
 
 
+CONFIRM_SEEDS = range(50_000, 50_060)
+
+
+def confirm_study():
+    jobs = [(n, pretrain(make(n)), confirm(), CONFIRM_SEEDS) for n in (*FIXED, *GRID)]
+    save("confirm", pmap(_eval, split(jobs)))
+
+
 def ablate():
-    p = chosen()["cfac"]
-    pace = (0.0, 1.0, 2.0, 4.0)[p]
-    H = lambda **k: E.HindsightFreshness(pace=pace, **k)
+    wait = (None, 0.05, 0.1, 0.2)[chosen()["cfac_sched"]]
+    H = lambda **k: E.HindsightFreshness(**{"pace": 2.0, "schedule": True, "wait_above": wait, **k})
     V = {"full": H(), "no_freshness": H(use_freshness=False), "no_dependency": H(use_deps=False),
          "no_learning": H(learn=False), "no_conflict": H(use_conflict=False),
          "no_recipients": H(use_recipients=False), "no_value": H(use_value=False),
          "no_verify": H(use_verify=False), "no_judge": H(use_judge=False),
          "no_verify_no_judge": H(use_verify=False, use_judge=False),
          "no_persistence": H(persistent=False), "no_specialization": H(skill_match=False),
-         "no_pacing": E.HindsightFreshness(pace=0.0), "no_cost_learning": H(learn_costs=False)}
-    save("ablation", pmap(_eval, split([(k, pretrain(v), HELDOUT, TEST_SEEDS) for k, v in V.items()])))
+         "no_scheduling": H(schedule=False, wait_above=None), "no_pacing": H(pace=0.0), "no_cost_learning": H(learn_costs=False)}
+    save("ablation", pmap(_eval, split([(k, pretrain(v), confirm(), CONFIRM_SEEDS) for k, v in V.items()])))
 
 
 def _curve(job):
@@ -138,7 +152,8 @@ def labels():
     save("labels", pmap(_curve, jobs))
 
 
-SWEEP_POLICIES = ("version_check", "contract_check", "speculative_verify", "coagent_push", "cfac", "oracle")
+SWEEP_POLICIES = ("version_check", "speculative_verify", "coagent_push", "central", "serial_verify", "cfac",
+                  "cfac_sched", "oracle", "serial_oracle")
 
 
 def sweep():
@@ -160,10 +175,10 @@ def headroom():
     """How much could any coordination policy gain?  Oracle against the best simple rule."""
     scs = {f"rate={r}|refresh={c}": Scenario(change_rate=r, dep_density=3.5, refresh_base=c)
            for r in (0.05, 0.15, 0.3, 0.6) for c in (1.0, 2.0, 5.0, 10.0)}
-    pols = ("independent", "version_check", "contract_check", "speculative_verify", "coagent_push", "cfac", "oracle")
+    pols = ("independent", "version_check", "contract_check", "speculative_verify", "coagent_push", "central", "serial_verify", "cfac_sched", "serial_oracle")
     save("headroom", pmap(_eval, split([(n, pretrain(make(n)), scs, range(40_000, 40_030)) for n in pols])))
 
 
 if __name__ == "__main__":
-    {"tune": tune, "main": main_study, "ablate": ablate, "labels": labels, "sweep": sweep,
-     "headroom": headroom}[sys.argv[1]]()
+    {"tune": tune, "main": main_study, "confirm": confirm_study, "ablate": ablate, "labels": labels, "sweep": sweep,
+     "headroom": headroom}[sys.argv[1]](*sys.argv[2:])

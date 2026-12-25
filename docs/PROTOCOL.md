@@ -67,3 +67,14 @@ refreshes, Jain fairness, Brier score.
 1. `python-tabulate` (development split) was dropped after five commits because its older test suites hang until
    the timeout and stalled the miner. That leaves 17 repositories, 8 development and 9 held-out. The reason was
    running time; its five commits had one harmful pair in 36.
+2. **Second round.** On H1 to H8 the frozen policy (`cfac`) lost to central orchestration: 2.0% less correct work
+   per token and 23% more coordination failures, pooled. The first-round result stands and is reported. Diagnosis:
+   serialising coupled tasks avoids staleness, while `cfac` only reacts to it. The policy gained learned placement
+   (`cfac_sched`): the harm rate it has learned also decides which ready task to start and when to leave an agent
+   idle. It was tuned on D1 to D5 only, with four configurations like every other policy.
+   * Added baselines, because a reviewer would ask for them: serialising plus speculative verification
+     (`serial_verify`), serialising plus version checks (`serial_version`), and a serialising oracle as a new bound.
+   * Confirmation set: scenarios C01 to C12, drawn at random by `experiments/scenarios.py:confirm` with a fixed
+     seed, and new seeds 50000 to 50059. This paragraph and the code were committed before the set was run.
+   * Makespan is reported next to the primary metrics, because waiting is invisible to a per-token metric.
+   * Ablations use the confirmation set and remove one part of `cfac_sched` at a time.
