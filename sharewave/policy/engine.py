@@ -216,7 +216,7 @@ class Oracle(Policy):
     name = "oracle"
 
     def __init__(self):
-        self.oracle = lambda change_id, task: False
+        self.oracle = None  # the simulator installs the hidden truth here
 
     def decide(self, ctx, rng):
         hit = [c.id for c in ctx.pending if self.oracle(c.id, ctx.task)]
@@ -245,8 +245,8 @@ class HindsightFreshness(Policy):
         self.use_judge, self.pace = use_judge, pace
         self.persistent, self.learning, self.learn_costs = persistent, learn, learn_costs
         self.skill_match, self.threshold = skill_match, threshold
-        self._mk = lambda: HarmModel(prior_logit=prior_logit, forget=forget)
-        self.model = self._mk()
+        self._prior = {"prior_logit": prior_logit, "forget": forget}
+        self.model = HarmModel(**self._prior)
         self.shares = {"late": [0.5, 4.0], "early": [0.25, 4.0]}  # running mean, pseudo-count
         self.name = name or self.name
 
@@ -347,5 +347,5 @@ class HindsightFreshness(Policy):
 
     def restart(self):
         if not self.persistent:
-            self.model = self._mk()
+            self.model = HarmModel(**self._prior)
             self.shares = {"late": [0.5, 4.0], "early": [0.25, 4.0]}

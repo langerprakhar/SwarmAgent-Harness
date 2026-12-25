@@ -170,7 +170,10 @@ def main() -> None:
     # interleave repositories so an interrupted run still covers all of them
     jobs.sort(key=lambda j: hashlib.sha256(j[2].encode()).hexdigest())
     done = 0
-    with open(a.out, "w") as f, ProcessPoolExecutor(a.jobs) as ex:
+    out = Path(a.out)
+    have = {json.loads(l)["commit"] for l in out.read_text().splitlines()} if out.exists() else set()
+    jobs = [j for j in jobs if j[2] not in have]  # resumable
+    with open(out, "a") as f, ProcessPoolExecutor(a.jobs) as ex:
         for rows in ex.map(mine_commit, jobs):
             done += 1
             for row in rows:

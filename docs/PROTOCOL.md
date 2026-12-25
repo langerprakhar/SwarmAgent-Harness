@@ -64,4 +64,6 @@ refreshes, Jain fairness, Brier score.
 
 ## Deviations
 
-None at the time of freezing.
+1. `python-tabulate` (development split) was dropped after five commits because its older test suites hang until
+   the timeout and stalled the miner. That leaves 17 repositories, 8 development and 9 held-out. The reason was
+   running time; its five commits had one harmful pair in 36.

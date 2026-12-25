@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sharewave-agents"
+version = "0.1.0"
+description = "A research harness that learns when coding agents should refresh, verify or carry on"
+requires-python = ">=3.11"
+dependencies = ["numpy>=1.26", "starlette>=0.37", "uvicorn>=0.29", "mcp>=2.3,<3"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "httpx>=0.27"]
+
+[project.scripts]
+sharewave = "sharewave.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["sharewave*"]
+
+[tool.setuptools.package-data]
+sharewave = ["web/*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

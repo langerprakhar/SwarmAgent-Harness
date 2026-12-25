@@ -92,15 +92,6 @@
   "split": "heldout"
  },
  {
-  "name": "python-tabulate",
-  "pkg": "tabulate",
-  "tests": "test",
-  "src": ".",
-  "head": "268615a5c27dc40e5c22454c07b44d5c50410da0",
-  "python": "/tmp/bench312/bin/python",
-  "split": "dev"
- },
- {
   "name": "sqlparse",
   "pkg": "sqlparse",
   "tests": "tests",
