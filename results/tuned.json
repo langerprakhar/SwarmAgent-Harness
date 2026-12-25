@@ -1,0 +1,8 @@
+{
+ "periodic": 3,
+ "contract_check": 0,
+ "random_matched": 0,
+ "ledger_topk": 0,
+ "stale_prompt": 1,
+ "cfac": 2
+}

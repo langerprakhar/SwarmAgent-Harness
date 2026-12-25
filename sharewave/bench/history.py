@@ -1,0 +1,184 @@
+"""Mine naturally occurring staleness from public Git histories.
+
+For a real commit A with parent P we build the tree "P plus A's library changes".
+Every test module at P is a real consumer written against P's interfaces, i.e. a
+consumer whose view is one change stale.  Running it on the mixed tree gives an
+executable label: did acting on the stale view break the consumer?  No model, no
+planted fault and no hand labelling is involved.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import xml.etree.ElementTree as ET
+from collections import defaultdict
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+from ..sandbox import run
+from .astdiff import KINDS, describe_change, identifiers
+
+
+def git(repo: Path, *args: str) -> str:
+    return subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True,
+                          text=True, errors="replace").stdout
+
+
+def show(repo: Path, rev: str, path: str) -> str | None:
+    p = subprocess.run(["git", "-C", str(repo), "show", f"{rev}:{path}"], capture_output=True,
+                       text=True, errors="replace")
+    return p.stdout if p.returncode == 0 else None
+
+
+def run_tests(tree: Path, tests: str, py: str, src: str, timeout: int) -> dict[str, dict[str, bool]] | None:
+    """test file -> {test id: passed}; None when pytest itself could not finish."""
+    with tempfile.NamedTemporaryFile(suffix=".xml") as f:
+        r = run([py, "-m", "pytest", "-q", "-x", "--maxfail=100000", "-p", "no:cacheprovider", "-p", "no:randomly",
+                 "-o", "addopts=", "-o", "asyncio_default_fixture_loop_scope=function", "-o", "junit_family=xunit1", f"--junitxml={f.name}",
+                 "--continue-on-collection-errors", *tests.split()], tree, timeout,
+                env={"PYTHONPATH": str(tree / src)}, require_isolation=True)
+        if r.timed_out:
+            return None
+        try:
+            root = ET.parse(f.name).getroot()
+        except ET.ParseError:
+            return None
+    out: dict[str, dict[str, bool]] = defaultdict(dict)
+    for c in root.iter("testcase"):
+        if c.find("skipped") is not None:
+            continue
+        ok = c.find("failure") is None and c.find("error") is None
+        file = c.get("file")
+        if not file:  # collection error: classname/name hold the dotted module path
+            file = (c.get("classname") or c.get("name") or "").replace(".", "/") + ".py"
+            out[file]["<collection>"] = ok
+        else:
+            out[file][f"{c.get('classname')}::{c.get('name')}"] = ok
+    return dict(out)
+
+
+def mine_commit(job: tuple) -> list[dict]:
+    repo, name, sha, parent, pkg, tests, src, py, timeout = job
+    repo = Path(repo)
+    changed = [l for l in git(repo, "diff", "--name-only", "--no-renames", parent, sha).splitlines()
+               if l.endswith(".py") and l.startswith(pkg) and not l.startswith(tests)]
+    if not changed:
+        return []
+    tmp = Path(tempfile.mkdtemp(prefix="hist-"))
+    try:
+        tree = tmp / "t"
+        tree.mkdir()
+        tar = subprocess.Popen(["git", "-C", str(repo), "archive", parent], stdout=subprocess.PIPE)
+        subprocess.run(["tar", "-x", "-C", str(tree)], stdin=tar.stdout, check=True)
+        tar.wait()
+        before = run_tests(tree, tests, py, src, timeout)
+        if not before:
+            return []
+        kinds: dict[str, str] = {}
+        parse_err = False
+        for f in changed:
+            new = show(repo, sha, f)
+            mc = describe_change(show(repo, parent, f), new)
+            parse_err |= mc.parse_error
+            for s, k in mc.kinds.items():
+                key = f"{f}:{s}"
+                kinds[key] = k
+            dst = tree / f
+            if new is None:
+                dst.unlink(missing_ok=True)
+            else:
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                dst.write_text(new)
+        diff_chars = len(git(repo, "diff", parent, sha, "--", *changed))
+        after = run_tests(tree, tests, py, src, timeout)
+        if after is None:
+            return []
+        suspects = {tf: {t for t, ok in res.items() if ok and not after.get(tf, {}).get(t, False)}
+                    for tf, res in before.items()}
+        files = " ".join(tf for tf, b in suspects.items() if b and (tree / tf).exists())
+        if files:  # a break counts only if it reproduces, which removes flaky tests
+            again = run_tests(tree, files, py, src, timeout) or {}
+            for tf in files.split():
+                for t in suspects[tf]:
+                    if again.get(tf, {}).get(t, False):
+                        after.setdefault(tf, {})[t] = True
+        rows = []
+        date = int(git(repo, "show", "-s", "--format=%ct", sha))
+        for tf, res in before.items():
+            passing = [t for t, ok in res.items() if ok]
+            if not passing or "<collection>" in res:
+                continue
+            now = after.get(tf, {})
+            broken = [t for t in passing if not now.get(t, False)]
+            text = show(repo, parent, tf) or ""
+            ids = identifiers(text)
+            row = {"repo": name, "commit": sha, "time": date, "consumer": tf, "n_pass": len(passing),
+                   "n_broken": len(broken), "harm": bool(broken), "diff_chars": diff_chars,
+                   "consumer_chars": len(text), "n_files": len(changed), "parse_error": parse_err}
+            stem_hit = False
+            for f in changed:
+                stem = Path(f).stem.lstrip("_")
+                if stem in Path(tf).stem or stem in ids:
+                    stem_hit = True
+            row["module_named"] = stem_hit
+            for k in KINDS:
+                syms = [s.split(":")[1].split(".")[-1] for s, kk in kinds.items() if kk == k]
+                row[f"n_{k}"] = len(syms)
+                row[f"ref_{k}"] = sum(s in ids for s in set(syms))
+            rows.append(row)
+        return rows
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("config", help="JSON list of repositories")
+    ap.add_argument("--clones", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--commits", type=int, default=120)
+    ap.add_argument("--jobs", type=int, default=4)
+    ap.add_argument("--timeout", type=int, default=90)
+    ap.add_argument("--only")
+    a = ap.parse_args()
+    jobs = []
+    for r in json.loads(Path(a.config).read_text()):
+        if a.only and r["name"] not in a.only.split(","):
+            continue
+        repo = Path(a.clones) / r["name"]
+        log = git(repo, "log", "--first-parent", "--format=%H %P", r["head"], "--", r["pkg"]).splitlines()
+        picked = 0
+        for line in log:
+            sha, *parents = line.split()
+            if not parents:
+                continue
+            files = [f for f in git(repo, "diff", "--name-only", "--no-renames", parents[0], sha).splitlines()
+                     if f.endswith(".py") and f.startswith(r["pkg"]) and not f.startswith(r["tests"])]
+            if not files or len(files) > 25:
+                continue
+            jobs.append((str(repo), r["name"], sha, parents[0], r["pkg"], r["tests"], r.get("src", "."),
+                         r.get("python", sys.executable), a.timeout))
+            picked += 1
+            if picked >= min(a.commits, r.get("max_commits", a.commits)):
+                break
+    # interleave repositories so an interrupted run still covers all of them
+    jobs.sort(key=lambda j: hashlib.sha256(j[2].encode()).hexdigest())
+    done = 0
+    with open(a.out, "w") as f, ProcessPoolExecutor(a.jobs) as ex:
+        for rows in ex.map(mine_commit, jobs):
+            done += 1
+            for row in rows:
+                f.write(json.dumps(row) + "\n")
+            f.flush()
+            if done % 25 == 0:
+                print(f"{done}/{len(jobs)} commits", flush=True)
+
+
+if __name__ == "__main__":
+    main()

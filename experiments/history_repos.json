@@ -1,0 +1,166 @@
+[
+ {
+  "name": "attrs",
+  "pkg": "src/attr",
+  "tests": "tests",
+  "src": "src",
+  "head": "bc28ba9b990378ae74de9243aba5adcad562f9f7",
+  "python": "/tmp/bench312/bin/python",
+  "max_commits": 30,
+  "split": "dev"
+ },
+ {
+  "name": "cachetools",
+  "pkg": "src",
+  "tests": "tests",
+  "src": "src",
+  "head": "e1d6511a04d61a819c61691965b5bbdc7511418c",
+  "python": "/tmp/bench312/bin/python",
+  "split": "heldout"
+ },
+ {
+  "name": "inflect",
+  "pkg": "inflect",
+  "tests": "tests",
+  "src": ".",
+  "head": "2084a52769175d8159474779f7cfa71f08f2f911",
+  "python": "/tmp/bench312/bin/python",
+  "split": "dev"
+ },
+ {
+  "name": "itsdangerous",
+  "pkg": "src",
+  "tests": "tests",
+  "src": "src",
+  "head": "672971d66a2ef9f85151e53283113f33d642dabd",
+  "python": "/tmp/bench312/bin/python",
+  "split": "dev"
+ },
+ {
+  "name": "jinja",
+  "pkg": "src",
+  "tests": "tests",
+  "src": "src",
+  "head": "b09c8735acaa4c2672efd24a254c417c161c0ded",
+  "python": "/tmp/bench312/bin/python",
+  "split": "heldout"
+ },
+ {
+  "name": "lark",
+  "pkg": "lark",
+  "tests": "tests",
+  "src": ".",
+  "head": "68c8727e1ed13d07c267cd08b780c256b3fee63f",
+  "python": "/tmp/bench312/bin/python",
+  "max_commits": 30,
+  "split": "heldout"
+ },
+ {
+  "name": "markdown-it-py",
+  "pkg": "markdown_it",
+  "tests": "tests",
+  "src": ".",
+  "head": "08b742a244a729969f627d749039567b9f5789ed",
+  "python": "/tmp/bench312/bin/python",
+  "split": "dev"
+ },
+ {
+  "name": "marshmallow",
+  "pkg": "src",
+  "tests": "tests",
+  "src": "src",
+  "head": "91094c2c2ce05ac4a1a3f8d4748843e6c928d3a4",
+  "python": "/tmp/bench312/bin/python",
+  "split": "dev"
+ },
+ {
+  "name": "mistune",
+  "pkg": "src",
+  "tests": "tests",
+  "src": "src",
+  "head": "f7ec702edfc1ad5579a76f881238841af266d93c",
+  "python": "/tmp/bench312/bin/python",
+  "split": "dev"
+ },
+ {
+  "name": "pluggy",
+  "pkg": "src",
+  "tests": "testing",
+  "src": "src",
+  "head": "0484f3b0ac17c056a1ddcb0edf1cde924146b63f",
+  "python": "/tmp/bench312/bin/python",
+  "split": "heldout"
+ },
+ {
+  "name": "python-tabulate",
+  "pkg": "tabulate",
+  "tests": "test",
+  "src": ".",
+  "head": "268615a5c27dc40e5c22454c07b44d5c50410da0",
+  "python": "/tmp/bench312/bin/python",
+  "split": "dev"
+ },
+ {
+  "name": "sqlparse",
+  "pkg": "sqlparse",
+  "tests": "tests",
+  "src": ".",
+  "head": "7d5bbe37a381913c2e86c135833ce4329c642cd0",
+  "python": "/tmp/bench312/bin/python",
+  "split": "dev"
+ },
+ {
+  "name": "structlog",
+  "pkg": "src",
+  "tests": "tests",
+  "src": "src",
+  "head": "3403c4e52671e1945ba2cd354f5b69589c17ef38",
+  "python": "/tmp/bench312/bin/python",
+  "split": "heldout"
+ },
+ {
+  "name": "tenacity",
+  "pkg": "tenacity",
+  "tests": "tests",
+  "src": ".",
+  "head": "72a0d432ffbd14ef7f5d8d41798a3c296db53cfd",
+  "python": "/tmp/bench312/bin/python",
+  "split": "dev"
+ },
+ {
+  "name": "tinydb",
+  "pkg": "tinydb",
+  "tests": "tests",
+  "src": ".",
+  "head": "378f4af53c4f02fa70228fc21e2658fc2ec7c2db",
+  "python": "/tmp/bench312/bin/python",
+  "split": "heldout"
+ },
+ {
+  "name": "tomlkit",
+  "pkg": "tomlkit",
+  "tests": "tests",
+  "src": ".",
+  "head": "3cbff92ce475dbf130bfd15ca4bb5609fac9d70d",
+  "python": "/tmp/bench312/bin/python",
+  "split": "heldout"
+ },
+ {
+  "name": "toolz",
+  "pkg": "toolz",
+  "tests": "toolz/tests",
+  "src": ".",
+  "head": "451af60dec590a6010e2babdbf391ea8f815122f",
+  "python": "/tmp/bench312/bin/python",
+  "split": "heldout"
+ },
+ {
+  "name": "werkzeug",
+  "pkg": "src",
+  "tests": "tests",
+  "src": "src",
+  "head": "48d43973bb934b4dd918a071f88c59deea84fdf0",
+  "python": "/tmp/bench312/bin/python",
+  "split": "heldout"
+ }
+]
