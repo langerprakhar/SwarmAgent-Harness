@@ -155,3 +155,15 @@ def test_early_refresh_still_yields_a_label_by_reverse_replay(co):
     assert co.submit("p", "bob", "gift", b["fence"])["passed"]
     labels = [e["payload"] for e in co.store.events("p") if e["type"] == "coordination.labelled"]
     assert [x["harmed"] for x in labels if x["source"] == "reverse replay" and x["features"]["kind"] == "signature"] == [True]
+
+
+def test_unfinished_work_is_not_blamed_on_other_peoples_changes(co):
+    two_tasks(co)
+    a, b = co.claim("p", "ann", "tax"), co.claim("p", "bob", "gift")
+    tree = Path(b["worktree"])
+    (tree / "test_gift.py").write_text("def test_todo():\n    assert False\n")
+    break_contract(Path(a["worktree"]))
+    assert co.submit("p", "ann", "tax", a["fence"])["passed"]
+    assert co.speculate("p", co.task("p", "gift"))[0] is None
+    new_consumer(tree)
+    assert co.speculate("p", co.task("p", "gift"))[0] is False

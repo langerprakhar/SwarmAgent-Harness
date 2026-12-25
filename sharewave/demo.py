@@ -72,6 +72,12 @@ def neighbour(tree: Path, mod: str) -> None:
     (tree / "test_report.py").write_text(f"from report import report\n\n\ndef test_report():\n    assert report() == {want}\n")
 
 
+# Expected tokens per task.  At this size a refresh costs about as much as a one-in-six chance of rework, so
+# the decision really depends on the estimate.  For much larger tasks refreshing always pays and nothing is learned
+# that changes behaviour; for much smaller ones waiting for the merge gate always pays.
+EFFORT = 16_000
+
+
 def episode(co: Coordinator, pid: str, title: str, mod: str, kind: str, src: Path) -> dict:
     """Ann changes a module while Bob depends on what changed and Cyd uses the same file but not that part."""
     co.create_project(pid, title, f"Ship invoices and reports while {mod}.py changes", str(src))
@@ -79,10 +85,10 @@ def episode(co: Coordinator, pid: str, title: str, mod: str, kind: str, src: Pat
     for a, skill in (("ann", "library"), ("bob", "billing"), ("cyd", "reporting")):
         co.add_agent(pid, a, "simulated", [skill])
     comp = [f"{mod}.py"]
-    co.add_task(pid, "library", f"Change {MODULES[mod][0]}() in {mod}.py", check=CHECK + "test_base.py", components=comp, skill="library")
-    co.add_task(pid, "invoice", "Build invoices", f"use {MODULES[mod][0]}", CHECK + "test_invoice.py", components=comp, skill="billing")
+    co.add_task(pid, "library", f"Change {MODULES[mod][0]}() in {mod}.py", check=CHECK + "test_base.py", components=comp, skill="library", effort=EFFORT)
+    co.add_task(pid, "invoice", "Build invoices", f"use {MODULES[mod][0]}", CHECK + "test_invoice.py", components=comp, skill="billing", effort=EFFORT)
     co.add_task(pid, "report", "Build the report", f"use {MODULES[mod][1].split('(')[0]}", CHECK + "test_report.py",
-                components=comp, skill="reporting")
+                components=comp, skill="reporting", effort=EFFORT)
     co.add_task(pid, "release", "Release notes", check=CHECK, prereqs=["library", "invoice", "report"])
     a, b, c = (co.claim(pid, n, t) for n, t in (("ann", "library"), ("bob", "invoice"), ("cyd", "report")))
     change(Path(a["worktree"]), mod, kind)
@@ -93,7 +99,7 @@ def episode(co: Coordinator, pid: str, title: str, mod: str, kind: str, src: Pat
         for step in (0.2, 0.6, 1.0):
             if step == 0.6:
                 work(tree, mod)
-            d = co.check_in(pid, who, t, f, step, 8000, at_gate=step == 1.0)
+            d = co.check_in(pid, who, t, f, step, EFFORT / 5, at_gate=step == 1.0)
             n["actions"].append(f"{who}@{step}:{d['action']}")
             if d["action"] == "refresh":
                 n["refreshes"] += 1
@@ -111,6 +117,29 @@ def episode(co: Coordinator, pid: str, title: str, mod: str, kind: str, src: Pat
     r = co.claim(pid, "ann", "release")
     ok = co.submit(pid, "ann", "release", r["fence"], "whole suite on merged state")["passed"]
     return {"project": pid, **n, "whole_suite_passes": ok}
+
+
+def rules(co: Coordinator, src: Path) -> dict:
+    """What is not learned: human requirements and conflicting decisions follow fixed rules."""
+    pid = "g-rules"
+    co.create_project(pid, "G. Fixed rules, nothing learned", "Show what the learner is never allowed to decide", str(src))
+    co.set_requirement(pid, "amounts", "Invoices add a fixed fee of 5 to the sum of all items.")
+    for a in ("ann", "bob"):
+        co.add_agent(pid, a, "simulated", [])
+    co.add_task(pid, "invoice", "Build invoices", "use total", CHECK + "test_invoice.py", components=["pricing.py"], effort=EFFORT)
+    c = co.claim(pid, "bob", "invoice")
+    co.set_requirement(pid, "amounts", "Invoices add a fixed fee of 5 and state the currency.")
+    d = co.check_in(pid, "bob", "invoice", c["fence"], 0.1, EFFORT / 10)
+    co.refresh(pid, "bob", "invoice", c["fence"])
+    seen = co.observe(pid, "ann", "The ledger export is in euros.")["id"]
+    co.propose(pid, "ann", "currency", "euros", [seen])
+    told = co.observe(pid, "bob", "A comment in the code says dollars.")["id"]
+    clash = co.propose(pid, "bob", "currency", "dollars", [told])["conflict"]
+    q = co.escalate(pid, "bob", "Which currency should invoices state?")
+    held = co.check_in(pid, "bob", "invoice", c["fence"], 0.2, EFFORT / 10)
+    return {"project": pid, "after a revised requirement": d["action"], "fixed rule": d["hard_rule"],
+            "conflict found": bool(clash), "while the question is open": held["action"],
+            "held by a fixed rule": held["hard_rule"], "question": q}
 
 
 def engine() -> Policy:
@@ -154,6 +183,7 @@ def run_demo(out: Path | None = None) -> dict:
     res["F contract"] = fixed(VersionCheck(), "f-contract", "F. Always refresh, contract change", "stock", "contract")
     res["F hidden"] = fixed(VersionCheck(), "f-hidden", "F. Always refresh, hidden change", "stock", "meaning")
     res["F docs"] = fixed(VersionCheck(), "f-docs", "F. Always refresh, documentation change", "pricing", "docs")
+    res["G"] = rules(Coordinator(home, engine()), src)
     res["estimated harm"] = curve
     return res
 

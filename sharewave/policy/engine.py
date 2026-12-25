@@ -74,7 +74,7 @@ class Decision:
 
 def guard(ctx: Context) -> Decision | None:
     if ctx.authority_conflict:
-        return Decision(ESCALATE, reason="two human-owned requirements disagree; agents may not choose", hard=True)
+        return Decision(ESCALATE, reason="a question to the human is still open; agents may not choose", hard=True)
     if ctx.missing_prerequisite:
         return Decision(WAIT, reason="a declared prerequisite is not integrated", hard=True)
     return None

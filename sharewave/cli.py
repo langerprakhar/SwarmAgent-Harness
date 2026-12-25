@@ -48,6 +48,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--model", action="append", default=[], metavar="PROVIDER=MODEL")
     p = sub.add_parser("load", help="create a project from a TOML file")
     p.add_argument("file", type=Path)
+    p = sub.add_parser("bench", help="list a public benchmark's instances, or turn one into a project")
+    p.add_argument("name", choices=["stale-bench", "cooperbench", "parallact"])
+    p.add_argument("root", type=Path, help="local checkout of the benchmark")
+    p.add_argument("--create", metavar="INSTANCE", help="download the base commit and create a project")
+    p.add_argument("--project", default="bench")
     p = sub.add_parser("replay", help="rebuild all projections from the event log and check they match")
     p = sub.add_parser("export", help="write a project's event log as JSON lines")
     p.add_argument("project")
@@ -137,6 +142,18 @@ def dispatch(a) -> int:
         for x in d.get("tasks", []):
             co.add_task(pid, x.pop("id"), x.pop("title"), **x)
         show({"project": pid, "tasks": len(d.get("tasks", []))})
+    elif a.cmd == "bench":
+        from .bench.adapters import LOADERS, checkout, create
+        every = LOADERS[a.name](a.root)
+        if not a.create:
+            for i in every:
+                print(f"{i.id}\t{i.source}\tgrading: {i.grader}")
+            return 0
+        inst = next((i for i in every if i.id == a.create), None)
+        if inst is None:
+            raise StoreError("not_found", f"no instance {a.create}")
+        show({"project": a.project, "tasks": create(co, a.project, inst, checkout(inst, a.home / "bench" / a.project)),
+              "grading": inst.grader})
     elif a.cmd == "replay":
         before = co.store.snapshot()
         co.store.rebuild()

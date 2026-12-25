@@ -129,3 +129,31 @@ def test_fleet_of_simulated_agents_finishes_in_parallel(co):
     # which of tax and gift lands first is a race; the loser may need one retry, never more
     assert {x["task"] for x in log if x["ok"]} == {"tax", "gift", "note"} and len(log) <= 4, log
     assert {t["state"] for t in co.status("p")["tasks"]} == {"done"}
+
+
+def test_example_config_loads(tmp_path, source, capsys):
+    import re
+    from sharewave.cli import main
+    text = (Path(__file__).parent.parent / "examples" / "project.toml").read_text()
+    f = tmp_path / "p.toml"
+    f.write_text(re.sub(r'source = ".*"', f'source = "{source}"', text))
+    assert main(["--home", str(tmp_path / "h"), "load", str(f)]) == 0
+    assert '"tasks": 2' in capsys.readouterr().out
+
+
+def test_benchmark_loader_builds_a_project_and_hides_the_reference_patch(co, source, tmp_path):
+    import json
+    from sharewave.bench.adapters import LOADERS, create
+    root = tmp_path / "b"
+    (root / "instances").mkdir(parents=True)
+    (root / "instances" / "django.jsonl").write_text(json.dumps({"id": "x", "base_commit": "abc", "prs": [1, 2]}) + "\n")
+    for n in (1, 2):
+        d = root / "patches" / "django" / f"pr{n}"
+        d.mkdir(parents=True)
+        (d / "meta.json").write_text(json.dumps({"title": f"T{n}", "code_files": ["price.py", "a.txt"], "labels": ["l.tests"]}))
+        (d / "code.patch").write_text("SECRET GOLD")
+        (d / "test.patch").write_text("SECRET TEST")
+    inst = next(LOADERS["stale-bench"](root))
+    assert create(co, "bench", inst, source) == ["pr1", "pr2"]
+    assert "SECRET" not in json.dumps(co.claim("bench", "agent1", "pr1"), default=str)
+    assert "SECRET" not in json.dumps(co.status("bench"), default=str)

@@ -1,0 +1,38 @@
+# sharewave load examples/project.toml
+# Point `source` at a local Git repository. ShareWave works in its own clone and never writes to yours.
+
+[project]
+id = "example"
+name = "Add tax to invoices"
+goal = "Invoices show tax, and the report still matches them"
+source = "../../my-repository"
+
+[requirements]            # only a human can set or revise these; a revision always forces a refresh
+currency = "All amounts are in cents."
+
+[[agents]]
+id = "ann"
+provider = "claude-code"  # uses the `claude` command and your own sign-in; every run spends your quota
+skills = ["library"]
+
+[[agents]]
+id = "bob"
+provider = "codex"        # uses the `codex` command and your own sign-in
+skills = ["billing"]
+
+[[tasks]]
+id = "tax"
+title = "Give total() a tax rate"
+brief = "Add a rate argument to total() in price.py and update its callers."
+check = "{python} -m pytest -q tests/test_price.py"   # the merge gate runs this; the agent's word is not enough
+components = ["price.py"]                             # files this task depends on
+skill = "library"
+effort = 40000                                        # expected tokens, used to weigh a refresh against rework
+
+[[tasks]]
+id = "invoice"
+title = "Build invoices"
+brief = "Use total() from price.py."
+check = "{python} -m pytest -q tests/test_invoice.py"
+components = ["price.py"]
+skill = "billing"

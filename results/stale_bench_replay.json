@@ -1,0 +1,39 @@
+[
+ {
+  "id": "django__19478_19771",
+  "first_passes": true,
+  "second_passes_alone": true,
+  "second_passes_merged": true,
+  "text_conflict": false,
+  "decision": "continue",
+  "p_harm": 0.05029561795573523,
+  "stale_changes": 2,
+  "log": ""
+ },
+ {
+  "id": "django__20498_20962",
+  "error": "CalledProcessError: Command '['git', '-C', '/tmp/bench-1sutax78/home/projects/pair/worktrees/pr20962-1', 'apply', '--whitespace=nowarn', '-']' returned non-zero exit status 1."
+ },
+ {
+  "id": "django__20929_21156",
+  "first_passes": true,
+  "second_passes_alone": true,
+  "second_passes_merged": true,
+  "text_conflict": false,
+  "decision": "continue",
+  "p_harm": 0.04843414787479727,
+  "stale_changes": 2,
+  "log": ""
+ },
+ {
+  "id": "django__20436_21046",
+  "first_passes": true,
+  "second_passes_alone": true,
+  "second_passes_merged": true,
+  "text_conflict": false,
+  "decision": "continue",
+  "p_harm": 0.20082997316890094,
+  "stale_changes": 4,
+  "log": ""
+ }
+]

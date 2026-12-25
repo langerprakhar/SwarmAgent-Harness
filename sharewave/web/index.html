@@ -1,1 +1,273 @@
-<!doctype html><title>ShareWave</title>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShareWave-Agents</title>
+<style>
+:root{--bg:#fff;--ink:#191919;--mute:#666;--line:#e3e3e0;--soft:#f6f6f4;--s1:#257de0;--s2:#f47230;--good:#0aac23;--warn:#fbb315;--bad:#dc3c3d}
+@media (prefers-color-scheme:dark){:root{--bg:#191919;--ink:#efefef;--mute:#9c9c9c;--line:#363636;--soft:#232323;--s1:#338ced;--s2:#e76624}}
+*{box-sizing:border-box}a{color:var(--s1)}#pick{max-width:100%;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:14px 24px;border-bottom:1px solid var(--line)}
+header b{font-size:17px}
+main{max-width:1280px;margin:0 auto;padding:20px 24px 60px}
+h1{font-size:22px;margin:0 0 4px;line-height:1.3}h2{font-size:16px;margin:32px 0 8px}
+p{margin:0 0 10px;max-width:75ch}.mute{color:var(--mute)}
+button,select,input{font:inherit;color:inherit}
+nav button{border:0;background:none;padding:6px 10px;border-radius:6px;cursor:pointer;color:var(--mute)}
+nav button[aria-selected=true]{background:var(--soft);color:var(--ink);font-weight:600}
+select,.btn{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 10px;max-width:100%}
+.btn{cursor:pointer}:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:16px 0}
+.tile{background:var(--bg);padding:12px 14px}.tile b{display:block;font-size:24px;line-height:1.25;font-variant-numeric:tabular-nums}.tile span{color:var(--mute);font-size:13px}
+.replay{display:flex;gap:12px;align-items:center;margin:14px 0 0}.replay input{flex:1;min-width:80px;accent-color:var(--s1)}
+#when{min-height:24px;margin-top:4px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th{font-weight:600;color:var(--mute);font-size:13px}
+th,td{text-align:left;padding:7px 14px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 40px}@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+.st{white-space:nowrap}.st i{display:inline-block;width:1.2em;font-style:normal;font-weight:700}
+.good i{color:var(--good)}.bad i{color:var(--bad)}.warn i{color:var(--warn)}.run i{color:var(--s1)}
+.tag{font-size:12px;border:1px solid var(--line);border-radius:4px;padding:1px 6px;white-space:nowrap}.tag.rule{background:var(--soft)}
+.cost{display:grid;grid-template-columns:62px 1fr 54px;gap:6px;align-items:center;font-size:12px;min-width:220px}
+.cost u{height:8px;background:var(--line);border-radius:0 4px 4px 0;display:block}.cost .pick u{background:var(--s1)}.cost div{display:contents}.cost em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+svg text{fill:var(--ink);font:13px system-ui,sans-serif}svg .m{fill:var(--mute);font-size:12px}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 9px;border-radius:6px;font-size:13px;max-width:320px;display:none;z-index:9}
+.key{display:flex;gap:18px;font-size:13px;margin:4px 0}.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+details{margin:8px 0}summary{cursor:pointer;color:var(--mute);font-size:14px}.hint{color:var(--mute);font-size:13px}
+</style>
+</head>
+<body>
+<header><b>ShareWave-Agents</b>
+<nav role="tablist"><button role="tab" data-tab="project">Project</button><button role="tab" data-tab="compare">Compare runs</button><button role="tab" data-tab="study">Evidence</button></nav>
+<label id="pick">Project <select id="sel"></select></label></header>
+<main id="app"></main><div id="tip" role="status"></div>
+<script>
+"use strict";
+// Text from agents reaches the page only through textContent, never as markup.
+const token = new URLSearchParams(location.hash.slice(1)).get("token") || sessionStorage.getItem("token") || "";
+if (token) { sessionStorage.setItem("token", token); history.replaceState(null, "", location.pathname + location.search); }
+const $ = s => document.querySelector(s), app = $("#app"), tip = $("#tip");
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) k === "on" ? Object.entries(v).forEach(([n, f]) => e.addEventListener(n, f)) : k in e && k !== "list" ? e[k] = v : e.setAttribute(k, v);
+  e.append(...kids.flat().filter(x => x !== null && x !== undefined).map(x => x instanceof Node ? x : String(x)));
+  return e;
+}
+function sv(tag, at, text) { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (text !== undefined) e.textContent = text; return e; }
+function hover(node, text) {
+  node.addEventListener("pointermove", e => { tip.textContent = text; tip.style.display = "block"; const w = tip.offsetWidth; tip.style.left = Math.min(e.clientX + 14, innerWidth - w - 8) + "px"; tip.style.top = e.clientY + 14 + "px"; });
+  node.addEventListener("pointerleave", () => tip.style.display = "none"); return node;
+}
+async function get(path) {
+  const r = await fetch(path, { headers: { Authorization: "Bearer " + token } });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error ? j.error.message : r.statusText);
+  return j;
+}
+const table = (head, rows, num = []) => el("div", { className: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, head.map((h, i) => el("th", { className: num.includes(i) ? "n" : "", scope: "col" }, h)))), el("tbody", {}, rows.map(r => el("tr", {}, r.map((c, i) => el("td", { className: num.includes(i) ? "n" : "" }, c)))))));
+const st = (cls, mark, text) => el("span", { className: "st " + cls }, el("i", { ariaHidden: "true" }, mark), text);
+const STATE = { todo: ["", "○", "waiting"], running: ["run", "◐", "in progress"], submitted: ["run", "◐", "being tested"], done: ["good", "✓", "done"], failed: ["bad", "✕", "failed"] };
+const pct = (x, d = 1) => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(100 * x).toFixed(d) + "%";
+const kfmt = x => x >= 1000 ? (x / 1000).toFixed(1) + "k" : Math.round(x);
+const Cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const KIND = { doc: "comments or docs only", added: "something new was added", internal: "same signature, different inside", optional_param: "new optional argument", signature: "signature changed", removed: "something was removed" };
+
+/* ---- one reducer: the page is a pure function of the event log, which is what makes replay honest */
+function reduce(events) {
+  const s = { name: "", goal: "", reqs: {}, agents: {}, tasks: {}, comps: {}, view: {}, msgs: {}, dec: [], labels: [], props: [], settled: {}, esc: {}, out: [], n: { refresh: 0, fail: 0, verify: 0, tokens: 0 } };
+  for (const e of events) {
+    const p = e.payload, t = s.tasks[p.task];
+    switch (e.type) {
+      case "project.created": s.name = p.name; s.goal = p.goal; break;
+      case "requirement.set": (s.reqs[p.key] ||= []).push({ rev: p.rev, text: p.text, by: e.actor }); break;
+      case "agent.registered": s.agents[p.id] = { ...p, task: null }; break;
+      case "task.added": s.tasks[p.id] = { ...p, state: "todo", owner: null, progress: 0, tokens: 0 }; break;
+      case "task.claimed": Object.assign(t, { state: "running", owner: p.agent }); s.view[p.task] = { ...p.view }; if (s.agents[p.agent]) s.agents[p.agent].task = p.task; break;
+      case "task.heartbeat": t.progress = p.progress; s.n.tokens += p.tokens; t.tokens += p.tokens; break;
+      case "task.released": t.state = "todo"; if (s.agents[t.owner]) s.agents[t.owner].task = null; t.owner = null; break;
+      case "task.submitted": t.state = "submitted"; break;
+      case "outcome.established": s.out.push({ ...p, seq: e.seq, owner: t.owner }); t.state = p.passed ? "done" : "running"; if (p.passed) { t.progress = 1; if (s.agents[t.owner]) s.agents[t.owner].task = null; } else s.n.fail++; break;
+      case "component.changed": s.comps[p.component] = { version: p.version, kind: p.kind, symbols: p.symbols, summary: p.summary }; break;
+      case "view.synced": Object.assign(s.view[p.task] ||= {}, p.view); break;
+      case "message.sent": s.msgs[p.id] = { ...p, state: "on its way" }; break;
+      case "message.delivered": if (s.msgs[p.id]) s.msgs[p.id].state = "delivered"; break;
+      case "message.acked": if (s.msgs[p.id]) s.msgs[p.id].state = "read"; break;
+      case "message.expired": if (s.msgs[p.id]) s.msgs[p.id].state = "expired"; break;
+      case "coordination.decided": s.dec.push({ ...p, seq: e.seq }); if (p.action === "refresh" || p.verified === false) s.n.refresh++; if (p.action === "verify") s.n.verify++; break;
+      case "coordination.labelled": s.labels.push({ ...p, seq: e.seq }); break;
+      case "decision.proposed": s.props.push({ ...p, by: e.actor }); break;
+      case "decision.settled": s.settled[p.topic] = { id: p.id, by: e.actor }; break;
+      case "escalation.opened": s.esc[e.id] = { q: p.question, by: e.actor }; break;
+      case "escalation.resolved": if (s.esc[p.id]) s.esc[p.id].a = p.answer; break;
+    }
+  }
+  return s;
+}
+function behind(s, t) {
+  if (t.state !== "running" && t.state !== "submitted") return [];
+  const v = s.view[t.id] || {}, out = [];
+  for (const c of t.components || []) { const now = s.comps[c]; if (now && now.version > (v[c] || 0)) out.push(`${c} is at version ${now.version}, this agent has ${v[c] || 0}`); }
+  for (const k in s.reqs) { const now = s.reqs[k].length; if (("req:" + k) in v && v["req:" + k] < now) out.push(`requirement “${k}” is at revision ${now}, this agent has ${v["req:" + k]}`); }
+  return out;
+}
+const VERB = { continue: "carry on", refresh: "refresh first", verify: "test against the new code", judge: "read the notice and judge", escalate: "wait for a human answer" };
+function say(e, s) {
+  const p = e.payload, T = id => s.tasks[id] ? `“${s.tasks[id].title}”` : id, A = Cap(e.actor || "");
+  switch (e.type) {
+    case "project.created": return "The project was created.";
+    case "requirement.set": return p.rev > 1 ? `A human revised requirement “${p.key}” (revision ${p.rev}).` : `A human set requirement “${p.key}”.`;
+    case "agent.registered": return `${Cap(p.id)} joined.`;
+    case "task.added": return `Task “${p.title}” was added.`;
+    case "task.claimed": return `${A} started ${T(p.task)}.`;
+    case "task.heartbeat": return `${A} reported ${Math.round(p.progress * 100)}% progress on ${T(p.task)}.`;
+    case "task.submitted": return `${A} submitted ${T(p.task)}.`;
+    case "outcome.established": return p.passed ? `${T(p.task)} passed its tests on the merged code.` : `${T(p.task)} failed its tests on the merged code.`;
+    case "component.changed": return `${p.component} is now version ${p.version} (${KIND[p.kind] || p.kind}).`;
+    case "view.synced": return `${A} is now up to date on ${T(p.task)}.`;
+    case "message.sent": return `${A} sent ${Cap(p.recipient)} a notice.`;
+    case "coordination.decided": return `The coordinator told ${Cap(p.agent)} to ${VERB[p.action] || p.action}${p.verified === false ? ", and the tests failed, so a refresh is needed" : p.verified ? ", and the tests passed" : ""}.`;
+    case "coordination.labelled": return `Replay shows the old view would ${p.harmed ? "have broken" : "not have broken"} ${T(p.task)}.`;
+    case "decision.proposed": return `${A} proposed “${p.choice}” for ${p.topic}.`;
+    case "decision.settled": return `${A} settled ${p.topic}.`;
+    case "escalation.opened": return `${A} asked a human a question.`;
+    case "escalation.resolved": return "A human answered a question.";
+    case "policy.saved": return "The learned model was saved.";
+    default: return e.type.replace(".", " ");
+  }
+}
+
+/* ---- project view */
+let events = [], pid = null, at = null, tab = "project", timer = null, playing = null;
+function graph(s) {
+  const T = Object.values(s.tasks), depth = {};
+  const d = id => depth[id] ??= 1 + Math.max(-1, ...((s.tasks[id] || {}).prereqs || []).map(d));
+  T.forEach(t => d(t.id));
+  const cols = []; T.forEach(t => (cols[depth[t.id]] ||= []).push(t));
+  const W = 232, H = 62, GX = 56, GY = 14, h = Math.max(...cols.map(c => c.length)) * (H + GY) + 4, w = cols.length * (W + GX) - GX + 4, pos = {};
+  cols.forEach((c, i) => c.forEach((t, j) => pos[t.id] = [2 + i * (W + GX), 2 + j * (H + GY) + (h - c.length * (H + GY)) / 2]));
+  const g = sv("svg", { viewBox: `0 0 ${w} ${h}`, width: w, height: h, role: "img", "aria-label": "Task dependencies" });
+  for (const t of T) for (const q of t.prereqs || []) if (pos[q]) { const [a, b] = pos[q], [x, y] = pos[t.id]; g.append(sv("path", { d: `M${a + W} ${b + H / 2} C${a + W + 28} ${b + H / 2} ${x - 28} ${y + H / 2} ${x} ${y + H / 2}`, fill: "none", stroke: "var(--mute)", "stroke-width": 1.2 })); }
+  for (const t of T) {
+    const [x, y] = pos[t.id], old = behind(s, t), S = STATE[t.state], n = sv("g", {});
+    const col = old.length ? "var(--warn)" : t.state === "done" ? "var(--good)" : S[0] === "run" ? "var(--s1)" : "var(--line)";
+    n.append(sv("rect", { x, y, width: W, height: H, rx: 8, fill: "var(--bg)", stroke: col, "stroke-width": 1.8 }));
+    n.append(sv("text", { x: x + 12, y: y + 25 }, t.title.length > 31 ? t.title.slice(0, 30) + "…" : t.title));
+    n.append(sv("text", { x: x + 12, y: y + 45, class: "m" }, `${S[1]} ${S[2]}${t.owner ? " · " + Cap(t.owner) : ""}${old.length ? " · ⚠ out of date" : ""}`));
+    hover(n, `${t.title}. ${Cap(S[2])}, ${Math.round(100 * t.progress)}% reported. ${old.join(". ")}`); g.append(n);
+  }
+  return el("div", { className: "scroll" }, g);
+}
+function costs(d) {
+  const e = Object.entries(d.expected_cost || {}); if (!e.length) return el("span", { className: "mute" }, "not weighed");
+  const m = Math.max(...e.map(x => x[1]));
+  return el("div", { className: "cost" }, e.map(([k, v]) => el("div", { className: k === d.action ? "pick" : "" }, el("span", {}, k), el("span", {}, el("u", { style: `width:${Math.max(2, 100 * v / m)}%` })), el("em", {}, kfmt(v)))));
+}
+function drawProject() {
+  if (!events.length) { app.replaceChildren(el("h1", {}, "No project yet"), el("p", {}, "Run “sharewave demo --out demo-home”, then “sharewave --home demo-home serve”.")); return; }
+  const n = at ?? events.length, s = reduce(events.slice(0, n)), last = events[n - 1];
+  let sl = $("#slider");
+  if (!sl || sl.dataset.pid !== pid) {
+    sl = el("input", { type: "range", id: "slider", min: 1, ariaLabel: "Replay position", on: { input: () => { at = +sl.value >= events.length ? null : +sl.value; drawProject(); } } }); sl.dataset.pid = pid;
+    const play = el("button", { className: "btn", id: "play", on: { click: () => { if (playing) { clearInterval(playing); playing = null; } else { if (at === null) at = 1; playing = setInterval(() => { at = (at ?? events.length) + 1; if (at >= events.length) { at = null; clearInterval(playing); playing = null; } drawProject(); }, 260); } drawProject(); } } }, "Replay");
+    app.replaceChildren(el("h1", { id: "title" }), el("p", { className: "mute", id: "goal" }), el("div", { className: "replay" }, play, sl, el("span", { id: "pos", className: "mute" })), el("div", { id: "when", ariaLive: "polite" }), el("div", { id: "body" }));
+  }
+  sl.max = events.length; sl.value = n; $("#play").textContent = playing ? "Pause" : "Replay";
+  $("#title").textContent = s.name; $("#goal").textContent = s.goal; $("#pos").textContent = `event ${n} of ${events.length}`; $("#when").textContent = say(last, s);
+  const T = Object.values(s.tasks), done = T.filter(t => t.state === "done").length, active = Object.values(s.agents).filter(a => a.task).length, stale = T.filter(t => behind(s, t).length).length;
+  const tile = (v, l) => el("div", { className: "tile" }, el("b", {}, v), el("span", {}, l));
+  const B = [el("div", { className: "tiles" }, tile(`${done} of ${T.length}`, "tasks finished and tested"), tile(active, "agents working now"), tile(stale, "working from an old version"), tile(s.n.refresh, "refreshes ordered"), tile(s.n.fail, "failures at the merge test"), tile(kfmt(s.n.tokens), "tokens reported"))];
+  B.push(el("h2", {}, "Tasks and what they wait for"), graph(s));
+  const dec = s.dec.filter(d => d.action !== "continue" || Object.keys(d.features || {}).length).reverse(), quiet = s.dec.length - dec.length;
+  B.push(el("h2", {}, "Coordination decisions"), el("p", { className: "hint" }, "Before each big step the coordinator decides whether an agent may carry on with what it knows. Bars show the expected token cost of each option; the chosen one is blue."));
+  B.push(dec.length ? table(["Decision", "Why", "Chance the old view breaks the work", "Expected cost in tokens"], dec.slice(0, 12).map(d => [
+    el("span", {}, `${Cap(d.agent)}: ${VERB[d.action] || d.action}`, d.verified == null ? null : el("div", {}, d.verified ? st("good", "✓", "tests passed, carry on") : st("bad", "✕", "tests failed, refresh"))), el("span", {}, el("span", { className: "tag" + (d.hard_rule ? " rule" : "") }, d.hard_rule ? "fixed rule" : d.p_harm == null ? "simple policy" : "learned estimate"), " ", d.reason, el("div", { className: "hint" }, Object.values(d.features || {}).map(f => `${f.component || "change"}: ${KIND[f.kind] || f.kind}${f.referenced ? ", used by this task" : ""}`).join("; "))),
+    d.p_harm == null ? "not estimated" : Math.round(100 * d.p_harm) + "%", costs(d)])) : el("p", { className: "mute" }, "None so far."));
+  if (quiet) B.push(el("p", { className: "hint" }, `${quiet} more check-in${quiet > 1 ? "s" : ""} found nothing new.`));
+  const by = {}; s.props.forEach(p => { if (!s.settled[p.topic]) (by[p.topic] ||= []).push(p); });
+  const clash = Object.entries(by).filter(([, v]) => new Set(v.map(x => x.choice)).size > 1);
+  const L = el("div", {}, el("h2", {}, "Agents"), table(["Agent", "Runs on", "Working on", "Knowledge"], Object.values(s.agents).map(a => { const t = s.tasks[a.task], o = t ? behind(s, t) : []; return [Cap(a.id), a.provider === "simulated" ? "scripted agent" : a.provider, t ? t.title : "nothing", o.length ? hover(st("warn", "⚠", "out of date"), o.join(". ")) : st("good", "✓", "current")]; })),
+    el("h2", {}, "Requirements"), table(["Requirement", "Revision", "Set by"], Object.entries(s.reqs).map(([k, v]) => [el("span", {}, v.at(-1).text, v.length > 1 ? el("div", { className: "hint" }, "was: " + v.at(-2).text) : null), v.length, v.at(-1).by]), [1]),
+    el("h2", {}, "Conflicts and questions"), clash.length || Object.keys(s.settled).length || Object.keys(s.esc).length ? table(["Topic", "Status"], [...clash.map(([k, v]) => [k, st("warn", "⚠", v.map(x => `${Cap(x.by)}: ${x.choice}`).join(" / "))]), ...Object.entries(s.settled).map(([k, v]) => [k, st("good", "✓", `settled by ${v.by}`)]), ...Object.values(s.esc).map(x => [x.q, x.a ? st("good", "✓", x.a) : st("warn", "⚠", "waiting for a human")])]) : el("p", { className: "mute" }, "None."));
+  const R = el("div", {}, el("h2", {}, "Files that changed"), Object.keys(s.comps).length ? table(["File", "Version", "Last change"], Object.entries(s.comps).map(([k, v]) => [k, v.version, KIND[v.kind] || v.kind]), [1]) : el("p", { className: "mute" }, "None so far."),
+    el("h2", {}, "Messages"), Object.keys(s.msgs).length ? table(["From", "To", "Message", "State"], Object.values(s.msgs).reverse().slice(0, 10).map(m => [Cap(m.sender), Cap(m.recipient), m.body, m.state])) : el("p", { className: "mute" }, "None so far."),
+    el("h2", {}, "What the learner was told"), s.labels.length ? table(["Task", "Change", "Would the old view have broken it?"], s.labels.slice().reverse().slice(0, 10).map(l => [(s.tasks[l.task] || {}).title || l.task, KIND[l.features.kind] || l.features.kind, l.harmed ? st("bad", "✕", "yes, tests failed") : st("good", "✓", "no, tests passed")])) : el("p", { className: "mute" }, "Nothing yet. After a task ends, its earlier state is replayed against each change."));
+  B.push(el("div", { className: "cols" }, L, R));
+  B.push(el("h2", {}, "Merge tests"), s.out.length ? table(["Task", "By", "Result"], s.out.slice().reverse().map(o => [(s.tasks[o.task] || {}).title || o.task, Cap(o.owner || ""), el("span", {}, o.passed ? st("good", "✓", "passed") : st("bad", "✕", "failed"), o.passed ? null : el("details", {}, el("summary", {}, "test output"), el("pre", { className: "scroll" }, o.evidence.log)))])) : el("p", { className: "mute" }, "None so far."));
+  $("#body").replaceChildren(...B);
+}
+async function pull(id, after = 0) { let out = []; for (;;) { const r = (await get(`/api/${encodeURIComponent(id)}/events?after=${after}&limit=2000`)).events; out = out.concat(r); if (r.length < 2000) return out; after = r.at(-1).seq; } }
+async function openProject(id) { pid = id; at = null; events = await pull(id); if (tab === "project") drawProject(); }
+
+/* ---- compare runs */
+async function drawCompare(list) {
+  app.replaceChildren(el("h1", {}, "Compare runs"), el("p", { className: "mute" }, "Loading…"));
+  const rows = [];
+  for (const p of list.slice().reverse()) { const s = reduce(await pull(p.id)), T = Object.values(s.tasks); rows.push([el("a", { href: "#", on: { click: e => { e.preventDefault(); $("#sel").value = p.id; go("project"); openProject(p.id); } } }, p.name), `${T.filter(t => t.state === "done").length} of ${T.length}`, s.n.refresh, s.labels.filter(l => !l.harmed && s.dec.some(d => d.task === l.task && d.action === "refresh" && (d.targets || []).includes(l.change))).length, s.n.verify, s.n.fail]); }
+  if (tab === "compare") app.replaceChildren(el("h1", {}, "Compare runs"), el("p", {}, "Every project in this database. An unneeded refresh is one where replay showed the change would not have broken the agent’s work."), table(["Project", "Tasks done", "Refreshes", "Changes refreshed for nothing", "Test-merges", "Merge failures"], rows, [1, 2, 3, 4, 5]));
+}
+
+/* ---- evidence */
+const NAME = { independent: "No coordination", shared_memory: "Shared memory", version_check: "Refresh on every change", speculative_verify: "Test-merge often", coagent_push: "Push notices, model judges", central: "Serial schedule, model judges", serial_verify: "Serial schedule, test-merge", serial_version: "Serial schedule, refresh always", periodic: "Refresh on a timer", contract_check: "Refresh on contract changes", random_matched: "Random refreshes", ledger_topk: "Decision ledger", stale_prompt: "Prompted to check", cfac: "Our first version", broadcast: "Broadcast everything" };
+const ABL = { no_freshness: "without freshness", no_dependency: "without dependencies", no_learning: "without learning", no_conflict: "without conflict signal", no_recipients: "telling everyone", no_value: "without cost weighing", no_verify: "without test-merge", no_judge: "without model judge", no_verify_no_judge: "without both checks", no_persistence: "forgetting between projects", no_specialization: "without skill matching", no_scheduling: "without scheduling", no_pacing: "without budget pacing", no_cost_learning: "without cost learning" };
+function dots(rows, { label, good = 1, series = 1 }) { // rows: [name, [{rel,lo,hi}...]]
+  const W = 600, L = 210, R = 20, rh = 26, H = rows.length * rh + 34, all = rows.flatMap(r => r[1].flatMap(x => [x.lo, x.hi])), lo = Math.min(0, ...all), hi = Math.max(0, ...all), pad = (hi - lo) * .05, X = v => L + (v - lo + pad) / (hi - lo + 2 * pad) * (W - L - R);
+  const g = sv("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": label, style: "max-width:680px" });
+  const span = hi - lo, step = [.01, .02, .05, .1, .2, .25, .5, 1].find(q => span / q <= 6) || 2;
+  for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) { const z = Math.abs(v) < 1e-9; g.append(sv("line", { x1: X(v), x2: X(v), y1: 4, y2: H - 28, stroke: z ? "var(--mute)" : "var(--line)", "stroke-width": 1 }), sv("text", { x: X(v), y: H - 12, "text-anchor": "middle", class: "m" }, z ? "0" : pct(v, 0))); }
+  rows.forEach(([name, vals], i) => {
+    g.append(sv("text", { x: L - 10, y: i * rh + 22, "text-anchor": "end" }, name));
+    vals.forEach((v, k) => { const y = i * rh + 17 + (vals.length > 1 ? (k ? 5 : -5) : 0), c = k ? "var(--s2)" : "var(--s1)", q = sv("g", {});
+      q.append(sv("rect", { x: L, y: y - (vals.length > 1 ? 6 : 12), width: W - L - R, height: vals.length > 1 ? 12 : 24, fill: "transparent" }), sv("line", { x1: X(v.lo), x2: X(v.hi), y1: y, y2: y, stroke: c, "stroke-width": 2 }), sv("circle", { cx: X(v.rel), cy: y, r: 4.5, fill: c, stroke: "var(--bg)", "stroke-width": 1.5 }));
+      g.append(hover(q, `${name}: ${pct(v.rel)}, 95% interval ${pct(v.lo)} to ${pct(v.hi)}`)); });
+  });
+  return g;
+}
+const ci = v => v.rel == null ? "undefined" : `${pct(v.rel)} (${pct(v.lo)} to ${pct(v.hi)})`;
+function drawStudy(d) {
+  if (!d.confirm) { app.replaceChildren(el("h1", {}, "No study results"), el("p", {}, "Run “python -m experiments.analyze”, then start the server with --results results.")); return; }
+  const C = d.confirm, P = C.pooled, ord = Object.keys(NAME).filter(k => P.correct_per_mtok[k]).sort((a, b) => P.correct_per_mtok[a].rel - P.correct_per_mtok[b].rel), win = Object.values(C.by_scenario.correct_per_mtok).filter(x => x.vs_best.lo > 0).length, tot = Object.keys(C.by_scenario.correct_per_mtok).length;
+  const fbest = Object.values(C.by_scenario.coord_failures).filter(x => x.vs_best.hi < 0).length, H = d.history, A = d.live.arms, B = [], COLS = Object.keys(H.online["30"]).filter(k => H.online["30"][k].cost !== undefined);
+  B.push(el("h1", {}, "A small gain in simulation, and no advantage yet over a good prompt with real agents"),
+    el("p", {}, `Against the strongest single baseline, simulated work per token rose ${pct(P.correct_per_mtok.central.rel)} and coordination failures changed by ${pct(P.coord_failures.central.rel)}. The project set out to reach +10% and −20%. Neither target was met.`));
+  B.push(el("h2", {}, "Simulation: our policy compared with each alternative"), el("p", { className: "hint" }, `Synthetic projects, ${tot} random scenarios, 60 seeds each, equal token budgets. Averages of per-scenario differences with 95% intervals. These are not measurements of real coding agents.`));
+  B.push(el("div", { className: "cols" }, el("div", {}, el("p", {}, "Correct tasks per million tokens. Right of zero is better."), dots(ord.map(k => [NAME[k], [P.correct_per_mtok[k]]]), { label: "Difference in correct tasks per million tokens" })), el("div", {}, el("p", {}, "Coordination failures. Left of zero is better."), dots(ord.map(k => [NAME[k], [P.coord_failures[k]]]), { label: "Difference in coordination failures" }))));
+  B.push(el("p", {}, `If each scenario is compared with whichever baseline did best in it, our policy is reliably ahead on work per token in ${win} of ${tot} scenarios and on failures in only ${fbest}.`));
+  B.push(el("details", {}, el("summary", {}, "Table by scenario"), table(["Scenario", "Best baseline", "Work per token, ours against it", "Fewest failures", "Failures, ours against it"], Object.keys(C.by_scenario.correct_per_mtok).map(k => { const a = C.by_scenario.correct_per_mtok[k], b = C.by_scenario.coord_failures[k]; return [k, NAME[a.best] || a.best, ci(a.vs_best), NAME[b.best] || b.best, ci(b.vs_best)]; }))));
+  const cond = Object.entries(d.headroom).map(([k, v]) => { const [r, c] = k.split("|").map(x => x.split("=")[1]); return [`change rate ${r}, refresh cost ×${+c}`, [v.oracle, v.ours]]; });
+  B.push(el("h2", {}, "How much could any coordination policy gain?"), el("p", {}, "Even a policy that knows in advance which changes will cause harm gains little over the best simple rule, unless changes are very frequent."), el("div", { className: "key" }, el("span", {}, el("i", { style: "background:var(--s1)" }), "perfect foresight"), el("span", {}, el("i", { style: "background:var(--s2)" }), "our policy")), dots(cond, { label: "Gain over the best simple rule in correct tasks per million tokens" }), el("p", { className: "hint" }, "Correct tasks per million tokens relative to the best baseline in each condition. Simulation."));
+  const ab = Object.keys(ABL).filter(k => d.ablation.correct_per_mtok[k]).sort((a, b) => d.ablation.correct_per_mtok[b].rel - d.ablation.correct_per_mtok[a].rel);
+  B.push(el("h2", {}, "Which parts earn their place"), el("p", {}, "The full policy compared with versions that lack one part. Parts near zero add nothing measurable."), el("div", { className: "cols" }, el("div", {}, el("p", {}, "Correct tasks per million tokens. Right means the part helps."), dots(ab.map(k => [ABL[k], [d.ablation.correct_per_mtok[k]]]), { label: "Ablation, work per token" })), el("div", {}, el("p", {}, "Coordination failures. Left means the part helps."), dots(ab.map(k => [ABL[k], [d.ablation.coord_failures[k]]]), { label: "Ablation, failures" }))));
+  B.push(el("h2", {}, "Real code history: how often does an old view break something?"), el("p", {}, `We replayed ${H.commits} real commits from ${H.repos} public Python repositories against the previous version’s tests. Only ${H.harm_pairs} of ${H.rows.toLocaleString()} test files broke (${(100 * H.harm_pairs / H.rows).toFixed(1)}%).`),
+    table(["Most serious change the test file faced", "Test files", "Broken", "Share"], Object.entries(H.by_kind).map(([k, v]) => [KIND[k], v.n.toLocaleString(), v.harm, (100 * v.harm / v.n).toFixed(1) + "%"]), [1, 2, 3]),
+    el("p", { style: "margin-top:12px" }, "On repositories it had never seen, the learned rule did not beat simple rules. Lower cost is better; 1.00 means refreshing every time."),
+    table(["If a break costs", ...COLS], Object.entries(H.online).map(([r, v]) => [r + " refreshes", ...COLS.map(c => v[c].cost.toFixed(2))]), COLS.map((_, i) => i + 1)));
+  const N = { independent: "No coordination", stale_prompt: "Prompted to check for changes", harness: "ShareWave runtime" };
+  B.push(el("h2", {}, "Real agents: 12 runs"), el("p", {}, "Claude Haiku agents edited a real library while a scripted change landed underneath them. Four runs per group are too few to estimate rates."), table(["Group", "Correct after merging", "Passed own tests alone", "Mean tokens", "Mean seconds"], Object.entries(A).map(([k, v]) => [N[k], `${v.correct_after_merge} of ${v.n}`, `${v.own_tests_alone} of ${v.n}`, Math.round(v.mean_tokens).toLocaleString(), v.mean_seconds.toFixed(1)]), [1, 2, 3, 4]));
+  app.replaceChildren(...B);
+}
+
+/* ---- shell */
+let list = [];
+async function go(t) {
+  tab = t; document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === t)); $("#pick").style.visibility = t === "project" ? "" : "hidden"; app.replaceChildren();
+  try { if (t === "project") drawProject(); else if (t === "compare") await drawCompare(list); else { const d = await get("/api/study"); if (tab === "study") drawStudy(d); } } catch (e) { fail(e); }
+}
+function fail(e) { app.replaceChildren(el("h1", {}, "Could not load the data"), el("p", {}, e.message + ". Open the link that “sharewave serve” printed; it carries the access token.")); }
+document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => go(b.dataset.tab)));
+$("#sel").addEventListener("change", e => openProject(e.target.value).catch(fail));
+(async () => {
+  try {
+    list = (await get("/api/projects")).projects;
+    const q = new URLSearchParams(location.search);
+    $("#sel").append(...list.slice().reverse().map(p => el("option", { value: p.id }, p.name)));
+    const want = list.some(p => p.id === q.get("project")) ? q.get("project") : list.length ? list[0].id : null;
+    if (want) { $("#sel").value = want; await openProject(want); if (q.get("at")) at = Math.min(+q.get("at"), events.length); }
+    await go(["project", "compare", "study"].includes(q.get("tab")) ? q.get("tab") : "project");
+    timer = setInterval(async () => { if (!pid || document.hidden) return; try { const more = await pull(pid, events.length ? events.at(-1).seq : 0); if (more.length) { events = events.concat(more); if (tab === "project" && at === null) drawProject(); } } catch { /* the next poll tries again */ } }, 2500);
+  } catch (e) { fail(e); }
+})();
+</script>
+</body>
+</html>

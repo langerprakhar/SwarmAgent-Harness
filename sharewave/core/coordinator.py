@@ -238,18 +238,18 @@ class Coordinator:
                           authority_conflict=bool(self.store.one(
                               "SELECT id FROM escalations WHERE project=? AND state='open'", project)))
             d = self.policy.decide(ctx, self.rng)
+        verified, why = self.speculate(project, t) if d.action == VERIFY else (None, "")
         ev = self.store.append(project, "coordination.decided", "coordinator", SYSTEM, {
             "agent": agent, "task": task, "fence": fence, "action": d.action, "targets": d.targets, "reason": d.reason,
             "hard_rule": d.hard, "p_harm": d.p_harm, "expected_cost": d.values, "considered": [c.id for c in pend],
-            "policy": self.policy.name, "labels_seen": getattr(getattr(self.policy, "model", None), "n", None),
+            "verified": verified, "policy": self.policy.name, "labels_seen": getattr(getattr(self.policy, "model", None), "n", None),
             "features": {c.id: {"component": c.component, "kind": c.kind, "referenced": c.referenced,
                                 "declared": c.declared, "size": c.size} for c in pend}})
         res = {"decision": ev["id"], "action": d.action, "reason": d.reason, "hard_rule": d.hard, "p_harm": d.p_harm}
         if d.action == VERIFY:
-            ok, why = self.speculate(project, t)
-            res["verified"] = ok
-            res["action"] = CONTINUE if ok else REFRESH
-            res["reason"] = "merged tests still pass" if ok else "merged tests fail: " + why[-600:]
+            res["verified"] = verified
+            res["action"] = REFRESH if verified is False else CONTINUE
+            res["reason"] = {True: "merged tests still pass", None: why}.get(verified, "merged tests fail: " + why[-600:])
         if res["action"] == JUDGE:
             res["notices"] = [self.notice(project, i) for i in d.targets]
         if res["action"] == REFRESH:
@@ -292,11 +292,22 @@ class Coordinator:
                   env={"PYTHONPATH": f"{tree}:{tree / 'src'}"})
         return res.code == 0, res.out[-3000:]
 
-    def speculate(self, project: str, t: dict) -> tuple[bool, str]:
-        """Test the task's current state merged with verified head, in a throwaway worktree."""
-        r, tree = self.repo(project), self.tree(project, t)
+    def speculate(self, project: str, t: dict) -> tuple[bool | None, str]:
+        """Test the task's current state merged with verified head, in a throwaway worktree.
+
+        None means no conclusion: the work does not pass on its own yet, so a failure says nothing
+        about the changes it has not seen.
+        """
+        r, tree, check = self.repo(project), self.tree(project, t), t["spec"]["check"]
         snap = r.snapshot(tree, f"snapshot of {t['id']}")
-        return self._merged_ok(r, snap, r.head(), t["spec"]["check"], f"spec-{t['id']}-{t['fence']}")
+        ok, why = self._merged_ok(r, snap, r.head(), check, f"spec-{t['id']}-{t['fence']}")
+        if ok or why.startswith("merge conflict"):
+            return ok, why
+        alone = r.scratch(f"alone-{t['id']}", snap)
+        try:
+            return (False, why) if self._test(alone, check)[0] else (None, "your own check does not pass yet")
+        finally:
+            r.drop(alone)
 
     def _merged_ok(self, r: Repo, snap: str, other: str, check: str, name: str) -> tuple[bool, str]:
         tmp = r.scratch(name, snap)
