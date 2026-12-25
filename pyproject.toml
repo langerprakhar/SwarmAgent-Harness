@@ -19,7 +19,7 @@ sharewave = "sharewave.cli:main"
 include = ["sharewave*"]
 
 [tool.setuptools.package-data]
-sharewave = ["web/*.html"]
+sharewave = ["web/*.html", "policy/prior.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

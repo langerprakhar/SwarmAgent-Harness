@@ -19,6 +19,17 @@ from .store import AGENT, HUMAN, SYSTEM, VERIFIER, Store, StoreError
 SEVERITY = {k: i for i, k in enumerate(KINDS)}
 
 
+PRIOR = Path(__file__).resolve().parent.parent / "policy" / "prior.json"
+
+
+def default_policy() -> HindsightFreshness:
+    """The proposed policy, started from harm rates learned on real development histories."""
+    p = HindsightFreshness(pace=2.0, schedule=True)
+    if PRIOR.exists():
+        p.model = HarmModel.loads(PRIOR.read_text())
+    return p
+
+
 class Coordinator:
     def __init__(self, home: str | Path, policy: Policy | None = None, lease: float = 900.0,
                  faults: Faults | None = None, clock=None, costs: Costs | None = None):
@@ -26,7 +37,7 @@ class Coordinator:
         self.home.mkdir(parents=True, exist_ok=True)
         self.store = Store(self.home / "state.db", **({"clock": clock} if clock else {}))
         self.mail = Mailbox(self.store, faults)
-        self.policy = policy or HindsightFreshness(pace=2.0)
+        self.policy = policy or default_policy()
         self.lease, self.costs = lease, costs or Costs()
         self.rng = random.Random(0)
         self.gate = threading.Lock()  # one integration at a time in this process; update-ref guards across processes

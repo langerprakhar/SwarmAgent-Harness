@@ -29,12 +29,13 @@ def _strip_doc(node: ast.AST) -> ast.AST:
     return node
 
 
-def _symbols(src: str) -> dict[str, tuple[str, ast.AST | None]]:
-    out: dict[str, tuple[str, ast.AST | None]] = {}
+def _symbols(src: str) -> dict[str, tuple]:
+    out: dict[str, tuple] = {}
 
     def func(name: str, n: ast.AST) -> None:
         # the body is compared without annotations on the signature
-        out[name] = (ast.dump(ast.Module(body=_strip_doc(n).body, type_ignores=[])), n.args)
+        out[name] = (ast.dump(ast.Module(body=_strip_doc(n).body, type_ignores=[])), n.args,
+                     [ast.dump(d) for d in n.decorator_list])
 
     def visit(body: list[ast.stmt], prefix: str = "") -> None:
         for n in body:
@@ -94,12 +95,16 @@ def describe_change(old: str | None, new: str | None) -> ModuleChange:
             kinds[s] = "added"
         elif o[s] != n[s]:
             k = _signature_kind(o[s][1], n[s][1])
+            if k is None and o[s][2:] != n[s][2:]:
+                k = "signature"  # a property that becomes a method changes every call site
             if k:
                 kinds[s] = k
             elif o[s][0] != n[s][0]:
                 kinds[s] = "internal"
-    if not kinds:
-        kinds["<module>"] = "doc"
+    if not kinds:  # imports, decorators, annotations and top-level statements belong to no symbol
+        same = old is not None and new is not None and (
+            ast.dump(_strip_doc(ast.parse(old))) == ast.dump(_strip_doc(ast.parse(new))))
+        kinds["<module>"] = "doc" if same else "internal"
     return ModuleChange(kinds)
 
 

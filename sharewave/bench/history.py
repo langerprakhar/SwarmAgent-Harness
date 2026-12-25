@@ -137,6 +137,59 @@ def mine_commit(job: tuple) -> list[dict]:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+class Blobs:
+    """One long-lived `git cat-file` per repository; a process per file is far too slow here."""
+
+    def __init__(self, repo: Path):
+        self.p = subprocess.Popen(["git", "-C", str(repo), "cat-file", "--batch"], stdin=subprocess.PIPE,
+                                  stdout=subprocess.PIPE)
+        self.memo: dict[str, str | None] = {}
+
+    def get(self, rev: str, path: str) -> str | None:
+        k = f"{rev}:{path}"
+        if k not in self.memo:
+            self.p.stdin.write(k.encode() + b"\n")
+            self.p.stdin.flush()
+            head = self.p.stdout.readline().split()
+            if head[-1] == b"missing":
+                self.memo[k] = None
+            else:
+                self.memo[k] = self.p.stdout.read(int(head[2]) + 1)[:-1].decode(errors="replace")
+        return self.memo[k]
+
+    def close(self) -> None:
+        self.p.stdin.close()
+        self.p.wait()
+
+
+def refeature(rows: list[dict], cfg: dict[str, dict], clones: Path) -> list[dict]:
+    """Recompute the static features of labelled rows.  Labels come from execution and stay as they are."""
+    by = defaultdict(list)
+    for r in rows:
+        by[(r["repo"], r["commit"])].append(r)
+    out = []
+    for name in sorted({n for n, _ in by}):
+        c, repo, blobs = cfg[name], clones / name, Blobs(clones / name)
+        for (n, sha), rs in by.items():
+            if n != name:
+                continue
+            raw = git(repo, "diff-tree", "-r", "--name-only", "--no-renames", "--no-commit-id", "-m", "--first-parent",
+                      sha).splitlines()
+            files = [f for f in raw if f.endswith(".py") and f.startswith(c["pkg"]) and not f.startswith(c["tests"])]
+            parent = sha + "^1"
+            kinds = {f"{f}:{s}": k for f in files
+                     for s, k in describe_change(blobs.get(parent, f), blobs.get(sha, f)).kinds.items()}
+            for r in rs:
+                ids = identifiers(blobs.get(parent, r["consumer"]) or "")
+                r = {k: v for k, v in r.items() if not k.startswith("ref_") and k[2:] not in KINDS}
+                for k in KINDS:
+                    syms = {s.split(":")[1].split(".")[-1] for s, kk in kinds.items() if kk == k}
+                    r[f"n_{k}"], r[f"ref_{k}"] = len(syms), len(syms & ids)
+                out.append(r)
+        blobs.close()
+    return out
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("config", help="JSON list of repositories")

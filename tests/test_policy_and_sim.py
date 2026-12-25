@@ -24,6 +24,16 @@ def test_change_kinds(old, new, kind):
     assert k.get("f") == kind if kind else k == {"<module>": "doc"}
 
 
+def test_property_to_method_is_a_contract_change():
+    a, b = "class C:\n  @property\n  def x(self): return 1", "class C:\n  def x(self): return 1"
+    assert describe_change(a, b).kinds == {"C.x": "signature"}
+
+
+def test_import_change_is_not_a_doc_change():
+    assert describe_change("import a", "import b").kinds == {"<module>": "internal"}
+    assert describe_change("import a", "import a  # why").kinds == {"<module>": "doc"}
+
+
 def test_model_learns_and_survives_serialisation():
     r, m = random.Random(0), HarmModel()
     for _ in range(400):

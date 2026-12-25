@@ -8,12 +8,12 @@ import sys
 import tomllib
 from pathlib import Path
 
-from .core.coordinator import Coordinator
+from .core.coordinator import Coordinator, default_policy
 from .core.store import StoreError
 from .ops import OPS, call
-from .policy.engine import Costs, HindsightFreshness, ModelJudge, SpeculativeVerify, VersionCheck
+from .policy.engine import Costs, ModelJudge, SpeculativeVerify, VersionCheck
 
-POLICIES = {"cfac": lambda: HindsightFreshness(pace=2.0), "version_check": VersionCheck,
+POLICIES = {"cfac": default_policy, "version_check": VersionCheck,
             "speculative_verify": SpeculativeVerify, "model_judge": lambda: ModelJudge()}
 
 
