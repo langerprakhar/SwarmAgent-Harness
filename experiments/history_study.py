@@ -43,6 +43,9 @@ def fit(data, passes=1):
     for _ in range(passes):
         for r in data:
             m.update(feats(r), float(r["harm"]))
+    # Test modules hit by one commit are not independent.  Widen the posterior by the mean cluster size,
+    # so the evidence counts as commits rather than rows and a new project can still move it.
+    m.cov *= len(data) / max(1, len({r["commit"] for r in data}))
     return m
 
 

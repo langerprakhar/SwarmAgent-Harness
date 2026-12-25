@@ -251,7 +251,8 @@ class HindsightFreshness(Policy):
 
     def __init__(self, labels="hindsight", explore=0.0, use_freshness=True, use_deps=True, use_value=True,
                  use_verify=True, use_judge=True, use_conflict=True, use_recipients=True, persistent=True, learn=True,
-                 learn_costs=True, skill_match=True, forget=1.0, threshold=0.5, prior_logit=-1.0, pace=1.0, schedule=False, wait_above=None, name=None):
+                 learn_costs=True, skill_match=True, forget=1.0, threshold=0.5, prior_logit=-1.0, pace=1.0, schedule=False, wait_above=None, reverse=False, name=None):
+        self.reverse = reverse  # simulator only: also label early refreshes by reverse replay
         self.labels, self.explore = labels, explore
         self.use_freshness, self.use_deps, self.use_value = use_freshness, use_deps, use_value
         self.use_verify, self.use_conflict, self.use_recipients = use_verify, use_conflict, use_recipients

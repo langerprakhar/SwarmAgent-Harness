@@ -1,0 +1,659 @@
+{
+ "rows": 8882,
+ "commits": 678,
+ "repos": 17,
+ "harm_pairs": 69,
+ "harm_commits": 56,
+ "test_rows": 4855,
+ "test_harm": 44,
+ "test_commits": 343,
+ "auc_transfer": 0.8023610664953421,
+ "auc_online": 0.8398556338693525,
+ "brier_transfer": 0.013772185171557719,
+ "brier_base_rate": 0.008988836556839498,
+ "mean_predicted": 0.04699201602567308,
+ "observed_rate": 0.00906282183316169,
+ "by_kind": {
+  "doc": {
+   "n": 926,
+   "harm": 0
+  },
+  "added": {
+   "n": 251,
+   "harm": 0
+  },
+  "internal": {
+   "n": 6179,
+   "harm": 39
+  },
+  "optional_param": {
+   "n": 241,
+   "harm": 2
+  },
+  "signature": {
+   "n": 420,
+   "harm": 9
+  },
+  "removed": {
+   "n": 865,
+   "harm": 19
+  }
+ },
+ "by_repo": {
+  "attrs": {
+   "rows": 408,
+   "harm": 1,
+   "commits": 17
+  },
+  "cachetools": {
+   "rows": 698,
+   "harm": 7,
+   "commits": 55
+  },
+  "inflect": {
+   "rows": 427,
+   "harm": 2,
+   "commits": 29
+  },
+  "itsdangerous": {
+   "rows": 129,
+   "harm": 2,
+   "commits": 27
+  },
+  "jinja": {
+   "rows": 917,
+   "harm": 4,
+   "commits": 43
+  },
+  "lark": {
+   "rows": 222,
+   "harm": 1,
+   "commits": 18
+  },
+  "markdown-it-py": {
+   "rows": 843,
+   "harm": 4,
+   "commits": 51
+  },
+  "marshmallow": {
+   "rows": 624,
+   "harm": 8,
+   "commits": 52
+  },
+  "mistune": {
+   "rows": 808,
+   "harm": 2,
+   "commits": 54
+  },
+  "pluggy": {
+   "rows": 235,
+   "harm": 6,
+   "commits": 27
+  },
+  "sqlparse": {
+   "rows": 492,
+   "harm": 1,
+   "commits": 52
+  },
+  "structlog": {
+   "rows": 752,
+   "harm": 7,
+   "commits": 47
+  },
+  "tenacity": {
+   "rows": 296,
+   "harm": 5,
+   "commits": 53
+  },
+  "tinydb": {
+   "rows": 294,
+   "harm": 0,
+   "commits": 42
+  },
+  "tomlkit": {
+   "rows": 407,
+   "harm": 1,
+   "commits": 42
+  },
+  "toolz": {
+   "rows": 318,
+   "harm": 0,
+   "commits": 28
+  },
+  "werkzeug": {
+   "rows": 1012,
+   "harm": 18,
+   "commits": 41
+  }
+ },
+ "transfer": {
+  "3": {
+   "never refresh": {
+    "cost": 0.027188465499485066,
+    "refresh_rate": 0.0,
+    "missed": 44,
+    "caught": 0
+   },
+   "any change (version check)": {
+    "cost": 1.0,
+    "refresh_rate": 1.0,
+    "missed": 0,
+    "caught": 44
+   },
+   "module named in consumer": {
+    "cost": 0.3324407826982492,
+    "refresh_rate": 0.32873326467559216,
+    "missed": 6,
+    "caught": 38
+   },
+   "changed symbol named": {
+    "cost": 0.18063851699279093,
+    "refresh_rate": 0.17384140061791967,
+    "missed": 11,
+    "caught": 33
+   },
+   "contract change": {
+    "cost": 0.19114315139031926,
+    "refresh_rate": 0.17631307929969103,
+    "missed": 24,
+    "caught": 20
+   },
+   "learned value rule": {
+    "cost": 0.0446961894953656,
+    "refresh_rate": 0.02368692070030896,
+    "missed": 34,
+    "caught": 10
+   },
+   "oracle": {
+    "cost": 0.00906282183316169,
+    "refresh_rate": 0.00906282183316169,
+    "missed": 0,
+    "caught": 44
+   },
+   "best_simple": "never refresh",
+   "learned_vs_best": {
+    "rel": 0.6439393939393939,
+    "lo": 0.27343750000000006,
+    "hi": 1.2001075268817198
+   }
+  },
+  "10": {
+   "never refresh": {
+    "cost": 0.09062821833161688,
+    "refresh_rate": 0.0,
+    "missed": 44,
+    "caught": 0
+   },
+   "any change (version check)": {
+    "cost": 1.0,
+    "refresh_rate": 1.0,
+    "missed": 0,
+    "caught": 44
+   },
+   "module named in consumer": {
+    "cost": 0.341091658084449,
+    "refresh_rate": 0.32873326467559216,
+    "missed": 6,
+    "caught": 38
+   },
+   "changed symbol named": {
+    "cost": 0.1964984552008239,
+    "refresh_rate": 0.17384140061791967,
+    "missed": 11,
+    "caught": 33
+   },
+   "contract change": {
+    "cost": 0.22574665293511845,
+    "refresh_rate": 0.17631307929969103,
+    "missed": 24,
+    "caught": 20
+   },
+   "learned value rule": {
+    "cost": 0.15736354273944386,
+    "refresh_rate": 0.10175077239958806,
+    "missed": 27,
+    "caught": 17
+   },
+   "oracle": {
+    "cost": 0.00906282183316169,
+    "refresh_rate": 0.00906282183316169,
+    "missed": 0,
+    "caught": 44
+   },
+   "best_simple": "never refresh",
+   "learned_vs_best": {
+    "rel": 0.7363636363636363,
+    "lo": 0.37756619458128077,
+    "hi": 1.2384821428571429
+   }
+  },
+  "30": {
+   "never refresh": {
+    "cost": 0.27188465499485065,
+    "refresh_rate": 0.0,
+    "missed": 44,
+    "caught": 0
+   },
+   "any change (version check)": {
+    "cost": 1.0,
+    "refresh_rate": 1.0,
+    "missed": 0,
+    "caught": 44
+   },
+   "module named in consumer": {
+    "cost": 0.36580844490216274,
+    "refresh_rate": 0.32873326467559216,
+    "missed": 6,
+    "caught": 38
+   },
+   "changed symbol named": {
+    "cost": 0.24181256436663234,
+    "refresh_rate": 0.17384140061791967,
+    "missed": 11,
+    "caught": 33
+   },
+   "contract change": {
+    "cost": 0.32461380020597325,
+    "refresh_rate": 0.17631307929969103,
+    "missed": 24,
+    "caught": 20
+   },
+   "learned value rule": {
+    "cost": 0.41771369721936147,
+    "refresh_rate": 0.3682801235839341,
+    "missed": 8,
+    "caught": 36
+   },
+   "oracle": {
+    "cost": 0.00906282183316169,
+    "refresh_rate": 0.00906282183316169,
+    "missed": 0,
+    "caught": 44
+   },
+   "best_simple": "changed symbol named",
+   "learned_vs_best": {
+    "rel": 0.727427597955707,
+    "lo": 0.49615119952611314,
+    "hi": 1.024124692874692
+   }
+  },
+  "100": {
+   "never refresh": {
+    "cost": 0.9062821833161689,
+    "refresh_rate": 0.0,
+    "missed": 44,
+    "caught": 0
+   },
+   "any change (version check)": {
+    "cost": 1.0,
+    "refresh_rate": 1.0,
+    "missed": 0,
+    "caught": 44
+   },
+   "module named in consumer": {
+    "cost": 0.45231719876416066,
+    "refresh_rate": 0.32873326467559216,
+    "missed": 6,
+    "caught": 38
+   },
+   "changed symbol named": {
+    "cost": 0.4004119464469619,
+    "refresh_rate": 0.17384140061791967,
+    "missed": 11,
+    "caught": 33
+   },
+   "contract change": {
+    "cost": 0.670648815653965,
+    "refresh_rate": 0.17631307929969103,
+    "missed": 24,
+    "caught": 20
+   },
+   "learned value rule": {
+    "cost": 0.9312049433573636,
+    "refresh_rate": 0.9106076210092688,
+    "missed": 1,
+    "caught": 43
+   },
+   "oracle": {
+    "cost": 0.00906282183316169,
+    "refresh_rate": 0.00906282183316169,
+    "missed": 0,
+    "caught": 44
+   },
+   "best_simple": "changed symbol named",
+   "learned_vs_best": {
+    "rel": 1.3256172839506173,
+    "lo": 0.674359385555373,
+    "hi": 2.4188436033922756
+   }
+  },
+  "300": {
+   "never refresh": {
+    "cost": 2.718846549948507,
+    "refresh_rate": 0.0,
+    "missed": 44,
+    "caught": 0
+   },
+   "any change (version check)": {
+    "cost": 1.0,
+    "refresh_rate": 1.0,
+    "missed": 0,
+    "caught": 44
+   },
+   "module named in consumer": {
+    "cost": 0.6994850669412976,
+    "refresh_rate": 0.32873326467559216,
+    "missed": 6,
+    "caught": 38
+   },
+   "changed symbol named": {
+    "cost": 0.8535530381050463,
+    "refresh_rate": 0.17384140061791967,
+    "missed": 11,
+    "caught": 33
+   },
+   "contract change": {
+    "cost": 1.6593202883625129,
+    "refresh_rate": 0.17631307929969103,
+    "missed": 24,
+    "caught": 20
+   },
+   "learned value rule": {
+    "cost": 1.0,
+    "refresh_rate": 1.0,
+    "missed": 0,
+    "caught": 44
+   },
+   "oracle": {
+    "cost": 0.00906282183316169,
+    "refresh_rate": 0.00906282183316169,
+    "missed": 0,
+    "caught": 44
+   },
+   "best_simple": "module named in consumer",
+   "learned_vs_best": {
+    "rel": 0.42962308598351,
+    "lo": -0.0785301109866347,
+    "hi": 1.523986661174552
+   }
+  }
+ },
+ "online": {
+  "3": {
+   "never refresh": {
+    "cost": 0.027188465499485066,
+    "refresh_rate": 0.0,
+    "missed": 44,
+    "caught": 0
+   },
+   "any change (version check)": {
+    "cost": 1.0,
+    "refresh_rate": 1.0,
+    "missed": 0,
+    "caught": 44
+   },
+   "module named in consumer": {
+    "cost": 0.3324407826982492,
+    "refresh_rate": 0.32873326467559216,
+    "missed": 6,
+    "caught": 38
+   },
+   "changed symbol named": {
+    "cost": 0.18063851699279093,
+    "refresh_rate": 0.17384140061791967,
+    "missed": 11,
+    "caught": 33
+   },
+   "contract change": {
+    "cost": 0.19114315139031926,
+    "refresh_rate": 0.17631307929969103,
+    "missed": 24,
+    "caught": 20
+   },
+   "learned value rule": {
+    "cost": 0.02760041194644696,
+    "refresh_rate": 0.00041194644696189496,
+    "missed": 44,
+    "caught": 0
+   },
+   "oracle": {
+    "cost": 0.00906282183316169,
+    "refresh_rate": 0.00906282183316169,
+    "missed": 0,
+    "caught": 44
+   },
+   "best_simple": "never refresh",
+   "learned_vs_best": {
+    "rel": 0.015151515151515152,
+    "lo": 0.0,
+    "hi": 0.042735042735042736
+   }
+  },
+  "10": {
+   "never refresh": {
+    "cost": 0.09062821833161688,
+    "refresh_rate": 0.0,
+    "missed": 44,
+    "caught": 0
+   },
+   "any change (version check)": {
+    "cost": 1.0,
+    "refresh_rate": 1.0,
+    "missed": 0,
+    "caught": 44
+   },
+   "module named in consumer": {
+    "cost": 0.341091658084449,
+    "refresh_rate": 0.32873326467559216,
+    "missed": 6,
+    "caught": 38
+   },
+   "changed symbol named": {
+    "cost": 0.1964984552008239,
+    "refresh_rate": 0.17384140061791967,
+    "missed": 11,
+    "caught": 33
+   },
+   "contract change": {
+    "cost": 0.22574665293511845,
+    "refresh_rate": 0.17631307929969103,
+    "missed": 24,
+    "caught": 20
+   },
+   "learned value rule": {
+    "cost": 0.09227600411946447,
+    "refresh_rate": 0.01812564366632338,
+    "missed": 36,
+    "caught": 8
+   },
+   "oracle": {
+    "cost": 0.00906282183316169,
+    "refresh_rate": 0.00906282183316169,
+    "missed": 0,
+    "caught": 44
+   },
+   "best_simple": "never refresh",
+   "learned_vs_best": {
+    "rel": 0.01818181818181818,
+    "lo": -0.11348214285714285,
+    "hi": 0.16974802371541475
+   }
+  },
+  "30": {
+   "never refresh": {
+    "cost": 0.27188465499485065,
+    "refresh_rate": 0.0,
+    "missed": 44,
+    "caught": 0
+   },
+   "any change (version check)": {
+    "cost": 1.0,
+    "refresh_rate": 1.0,
+    "missed": 0,
+    "caught": 44
+   },
+   "module named in consumer": {
+    "cost": 0.36580844490216274,
+    "refresh_rate": 0.32873326467559216,
+    "missed": 6,
+    "caught": 38
+   },
+   "changed symbol named": {
+    "cost": 0.24181256436663234,
+    "refresh_rate": 0.17384140061791967,
+    "missed": 11,
+    "caught": 33
+   },
+   "contract change": {
+    "cost": 0.32461380020597325,
+    "refresh_rate": 0.17631307929969103,
+    "missed": 24,
+    "caught": 20
+   },
+   "learned value rule": {
+    "cost": 0.2463439752832132,
+    "refresh_rate": 0.12276004119464469,
+    "missed": 20,
+    "caught": 24
+   },
+   "oracle": {
+    "cost": 0.00906282183316169,
+    "refresh_rate": 0.00906282183316169,
+    "missed": 0,
+    "caught": 44
+   },
+   "best_simple": "changed symbol named",
+   "learned_vs_best": {
+    "rel": 0.018739352640545145,
+    "lo": -0.17139381248080793,
+    "hi": 0.23347012646773108
+   }
+  },
+  "100": {
+   "never refresh": {
+    "cost": 0.9062821833161689,
+    "refresh_rate": 0.0,
+    "missed": 44,
+    "caught": 0
+   },
+   "any change (version check)": {
+    "cost": 1.0,
+    "refresh_rate": 1.0,
+    "missed": 0,
+    "caught": 44
+   },
+   "module named in consumer": {
+    "cost": 0.45231719876416066,
+    "refresh_rate": 0.32873326467559216,
+    "missed": 6,
+    "caught": 38
+   },
+   "changed symbol named": {
+    "cost": 0.4004119464469619,
+    "refresh_rate": 0.17384140061791967,
+    "missed": 11,
+    "caught": 33
+   },
+   "contract change": {
+    "cost": 0.670648815653965,
+    "refresh_rate": 0.17631307929969103,
+    "missed": 24,
+    "caught": 20
+   },
+   "learned value rule": {
+    "cost": 0.5470648815653965,
+    "refresh_rate": 0.40288362512873327,
+    "missed": 7,
+    "caught": 37
+   },
+   "oracle": {
+    "cost": 0.00906282183316169,
+    "refresh_rate": 0.00906282183316169,
+    "missed": 0,
+    "caught": 44
+   },
+   "best_simple": "changed symbol named",
+   "learned_vs_best": {
+    "rel": 0.3662551440329218,
+    "lo": 0.044241786309933404,
+    "hi": 0.8411942081677359
+   }
+  },
+  "300": {
+   "never refresh": {
+    "cost": 2.718846549948507,
+    "refresh_rate": 0.0,
+    "missed": 44,
+    "caught": 0
+   },
+   "any change (version check)": {
+    "cost": 1.0,
+    "refresh_rate": 1.0,
+    "missed": 0,
+    "caught": 44
+   },
+   "module named in consumer": {
+    "cost": 0.6994850669412976,
+    "refresh_rate": 0.32873326467559216,
+    "missed": 6,
+    "caught": 38
+   },
+   "changed symbol named": {
+    "cost": 0.8535530381050463,
+    "refresh_rate": 0.17384140061791967,
+    "missed": 11,
+    "caught": 33
+   },
+   "contract change": {
+    "cost": 1.6593202883625129,
+    "refresh_rate": 0.17631307929969103,
+    "missed": 24,
+    "caught": 20
+   },
+   "learned value rule": {
+    "cost": 0.7670442842430484,
+    "refresh_rate": 0.7052523171987641,
+    "missed": 1,
+    "caught": 43
+   },
+   "oracle": {
+    "cost": 0.00906282183316169,
+    "refresh_rate": 0.00906282183316169,
+    "missed": 0,
+    "caught": 44
+   },
+   "best_simple": "module named in consumer",
+   "learned_vs_best": {
+    "rel": 0.09658421672555949,
+    "lo": -0.2760025574034898,
+    "hi": 0.8044755533527114
+   }
+  }
+ },
+ "labels": {
+  "hindsight | neutral": {
+   "mean": 0.25447991761071065,
+   "sd": 0.008729110217961127
+  },
+  "hindsight | cautious": {
+   "mean": 0.26146240988671476,
+   "sd": 0.008936817148630616
+  },
+  "outcome only | neutral": {
+   "mean": 1.0,
+   "sd": 0.0
+  },
+  "outcome only | cautious": {
+   "mean": 1.0,
+   "sd": 0.0
+  },
+  "outcome + 10% exploration | neutral": {
+   "mean": 0.40614830072090624,
+   "sd": 0.02478674231786629
+  },
+  "outcome + 10% exploration | cautious": {
+   "mean": 0.4085684860968074,
+   "sd": 0.027218595794250282
+  }
+ }
+}

@@ -142,3 +142,16 @@ def test_prerequisites_gate_claims(co):
     c = co.claim("p", "ann", "one")
     co.submit("p", "ann", "one", c["fence"])
     assert co.claim("p", "ann")["task"] == "two"
+
+
+def test_early_refresh_still_yields_a_label_by_reverse_replay(co):
+    two_tasks(co)
+    a, b = co.claim("p", "ann", "tax"), co.claim("p", "bob", "gift")
+    break_contract(Path(a["worktree"]))
+    assert co.submit("p", "ann", "tax", a["fence"])["passed"]
+    co.check_in("p", "bob", "gift", b["fence"], 0.1, 20000)
+    co.refresh("p", "bob", "gift", b["fence"])  # nothing written yet, so there was nothing to replay
+    new_consumer(Path(b["worktree"]), "total(items, 0)")
+    assert co.submit("p", "bob", "gift", b["fence"])["passed"]
+    labels = [e["payload"] for e in co.store.events("p") if e["type"] == "coordination.labelled"]
+    assert [x["harmed"] for x in labels if x["source"] == "reverse replay" and x["features"]["kind"] == "signature"] == [True]

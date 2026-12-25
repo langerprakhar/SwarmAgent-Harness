@@ -72,6 +72,7 @@ class Task:
     seen: dict = field(default_factory=dict)      # change id -> Change as noticed
     fresh_new: list = field(default_factory=list)
     unlabeled: set = field(default_factory=set)
+    owed: list = field(default_factory=list)
     escaped: bool = False
     cost: float = 0.0
 
@@ -419,6 +420,8 @@ class World:
         ch = task.seen[cid]
         if task.done > 0.3 * task.effort:
             self.pol.learn(ch, harmful and caught, "hindsight")
+        elif getattr(self.pol, "reverse", False) and ch.kind != "added":
+            task.owed.append((ch, harmful and caught))  # labelled by reverse replay once the task is integrated
         if stage == "judge":  # the agent's own opinion is the only signal besides replay
             self.pol.learn(ch, False, "self_report")
             return
@@ -497,6 +500,8 @@ class World:
             self.refresh(a, task, list(task.pending), "gate")
             return self.reschedule(a)
         task.escaped = any(self._harm(c, task)[0] for c in task.pending.values())
+        for ch, y in task.owed:
+            self.pol.learn(ch, y, "hindsight")
         task.state = "done"
         self.m.completed += 1
         self.m.escaped += task.escaped

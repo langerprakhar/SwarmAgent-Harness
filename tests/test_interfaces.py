@@ -119,10 +119,13 @@ def test_fleet_of_simulated_agents_finishes_in_parallel(co):
     def script(task, tree, refreshed):
         if task == "tax":
             break_contract(tree)
+            if (tree / "gift.py").exists():  # gift landed first, so changing total() means updating it
+                new_consumer(tree, "total(items, 0)")
         elif task == "gift":
             new = "rate" in (tree / "price.py").read_text()
             new_consumer(tree, "total(items, 0)" if new else "total(items)")
 
     log = run_fleet(co, "p", {a: Simulated(script) for a in ("ann", "bob", "cyd")})
-    assert all(x["ok"] for x in log) and len(log) == 3
+    # which of tax and gift lands first is a race; the loser may need one retry, never more
+    assert {x["task"] for x in log if x["ok"]} == {"tax", "gift", "note"} and len(log) <= 4, log
     assert {t["state"] for t in co.status("p")["tasks"]} == {"done"}

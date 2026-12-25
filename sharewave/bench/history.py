@@ -63,6 +63,17 @@ def run_tests(tree: Path, tests: str, py: str, src: str, timeout: int) -> dict[s
     return dict(out)
 
 
+def broken_tests(before: dict[str, bool], after: dict[str, bool]) -> set[str]:
+    """Tests that passed before and fail after.
+
+    A test that is merely absent counts only when the module no longer collects.  Some suites
+    build parameter ids from the clock or an object address, so an id can vanish between two
+    runs of identical code; counting those would invent harm.
+    """
+    collected = bool(after) and "<collection>" not in after
+    return {t for t, ok in before.items() if ok and not after.get(t, collected)}
+
+
 def mine_commit(job: tuple) -> list[dict]:
     repo, name, sha, parent, pkg, tests, src, py, timeout = job
     repo = Path(repo)
@@ -99,8 +110,7 @@ def mine_commit(job: tuple) -> list[dict]:
         after = run_tests(tree, tests, py, src, timeout)
         if after is None:
             return []
-        suspects = {tf: {t for t, ok in res.items() if ok and not after.get(tf, {}).get(t, False)}
-                    for tf, res in before.items()}
+        suspects = {tf: broken_tests(res, after.get(tf, {})) for tf, res in before.items()}
         files = " ".join(tf for tf, b in suspects.items() if b and (tree / tf).exists())
         if files:  # a break counts only if it reproduces, which removes flaky tests
             again = run_tests(tree, files, py, src, timeout) or {}
@@ -115,7 +125,7 @@ def mine_commit(job: tuple) -> list[dict]:
             if not passing or "<collection>" in res:
                 continue
             now = after.get(tf, {})
-            broken = [t for t in passing if not now.get(t, False)]
+            broken = broken_tests(res, now)
             text = show(repo, parent, tf) or ""
             ids = identifiers(text)
             row = {"repo": name, "commit": sha, "time": date, "consumer": tf, "n_pass": len(passing),
@@ -187,6 +197,24 @@ def refeature(rows: list[dict], cfg: dict[str, dict], clones: Path) -> list[dict
                     r[f"n_{k}"], r[f"ref_{k}"] = len(syms), len(syms & ids)
                 out.append(r)
         blobs.close()
+    return out
+
+
+def recheck(rows: list[dict], cfg: dict[str, dict], clones: Path, jobs: int, timeout: int = 90) -> list[dict]:
+    """Label again every commit that has a harmful row; harmless rows cannot become harmful."""
+    todo = sorted({(r["repo"], r["commit"]) for r in rows if r["harm"]}, key=lambda x: x[1])
+    work = [(str(clones / n), n, sha, sha + "^1", cfg[n]["pkg"], cfg[n]["tests"], cfg[n].get("src", "."),
+             cfg[n].get("python", sys.executable), timeout) for n, sha in todo]
+    fresh = {}
+    with ProcessPoolExecutor(jobs) as ex:
+        for rs in ex.map(mine_commit, work):
+            fresh.update({(r["repo"], r["commit"], r["consumer"]): r for r in rs})
+    out = []
+    for r in rows:
+        if r["harm"]:
+            new = fresh.get((r["repo"], r["commit"], r["consumer"]))
+            r = {**r, "harm": bool(new and new["harm"]), "n_broken": new["n_broken"] if new else 0}
+        out.append(r)
     return out
 
 

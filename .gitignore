@@ -6,3 +6,7 @@ __pycache__/
 .sharewave/
 dist/
 *.egg-info/
+results/history_raw_v1.jsonl
+results/main_v1.jsonl
+results/summary_v1.json
+results/history_summary_first.json

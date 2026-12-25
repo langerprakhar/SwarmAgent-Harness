@@ -316,6 +316,9 @@ class Coordinator:
         if not check or not pend:
             return
         r = self.repo(project)
+        base = r.git("merge-base", snap, r.head()).stdout.strip()
+        if not r.changed(base, snap):
+            return  # nothing written yet: a passing replay would be vacuous.  Reverse replay covers this case
         alone = r.scratch(f"alone-{t['id']}", snap)
         try:
             if not self._test(alone, check)[0]:
@@ -323,19 +326,75 @@ class Coordinator:
         finally:
             r.drop(alone)
         verdict: dict[str, bool] = {}
+        commit = {c.id: self.store.one("SELECT commit_sha s FROM changes WHERE project=? AND id=?", project, c.id)["s"]
+                  for c in pend}
         for c in pend:
-            sha = self.store.one("SELECT commit_sha s FROM changes WHERE project=? AND id=?", project, c.id)["s"]
+            sha = commit[c.id]
             if not sha:
                 continue
             if sha not in verdict:
                 verdict[sha] = not self._merged_ok(r, snap, sha, check, f"replay-{t['id']}")[0]
             harmed = verdict[sha]
+            # One commit can touch many files but the replay judges it as a whole.  When it did harm and
+            # some of its changes are named by the consumer, only those are blamed; the rest stay unlabelled.
+            peers = [x for x in pend if commit[x.id] == sha]
+            if harmed and not c.referenced and any(x.referenced for x in peers):
+                continue
             self.policy.learn(c, harmed, "hindsight")
             self.store.append(project, "coordination.labelled", "replay", SYSTEM,
                               {"task": t["id"], "change": c.id, "harmed": harmed, "source": "hindsight",
                                "features": {"kind": c.kind, "referenced": c.referenced, "declared": c.declared,
                                             "size": c.size}}, cause=c.id)
         self._save(project)
+
+    def _label_reverse(self, project: str, t: dict, final: str) -> None:
+        """Labels for changes the agent picked up before it had anything to replay.
+
+        The finished work, written for the new version, is run against the old version of that one
+        component.  If it breaks, old and new are incompatible for this consumer, so staying stale would
+        have hurt.  New symbols are skipped: needing something new is not the same as having been broken.
+        """
+        check = t["spec"]["check"]
+        if not check:
+            return
+        r = self.repo(project)
+        claim = next(e["payload"]["view"] for e in reversed(self.store.rows(
+            "SELECT payload FROM events WHERE project=? AND type='task.claimed' ORDER BY seq", project))
+            if e["payload"]["task"] == t["id"] and e["payload"]["fence"] == t["fence"])
+        known = {e["payload"]["change"] for e in self.store.rows(
+            "SELECT payload FROM events WHERE project=? AND type='coordination.labelled'", project)
+            if e["payload"]["task"] == t["id"]}
+        seen: dict[str, dict] = {}
+        for e in self.store.rows("SELECT payload FROM events WHERE project=? AND type='coordination.decided'", project):
+            if e["payload"]["task"] == t["id"]:
+                seen |= e["payload"]["features"]
+        learned = False
+        for c in self.store.rows("SELECT * FROM changes WHERE project=? ORDER BY seq", project):
+            f = seen.get(c["id"])
+            if not f or c["id"] in known or c["version"] <= claim.get(c["component"], 0) or not c["commit_sha"] \
+                    or f["kind"] == "added" or c["source"] == t["id"]:
+                continue
+            old = r.show(c["commit_sha"] + "^", c["component"])
+            if old is None:
+                continue
+            tmp = r.scratch(f"reverse-{t['id']}", final)
+            try:
+                f_old = tmp / c["component"]
+                if not f_old.parent.resolve().is_relative_to(tmp.resolve()) or f_old.is_symlink():
+                    continue  # agent-made links must not steer a write out of the scratch tree
+                f_old.parent.mkdir(parents=True, exist_ok=True)
+                f_old.write_text(old)
+                harmed = not self._test(tmp, check)[0]
+            finally:
+                r.drop(tmp)
+            self.policy.learn(Change(c["id"], c["component"], f["kind"], f["size"], f["referenced"], f["declared"]),
+                              harmed, "hindsight")
+            learned = True
+            self.store.append(project, "coordination.labelled", "replay", SYSTEM,
+                              {"task": t["id"], "change": c["id"], "harmed": harmed, "source": "reverse replay",
+                               "features": f}, cause=c["id"])
+        if learned:
+            self._save(project)
 
     def submit(self, project: str, agent: str, task: str, fence: int, summary: str = "",
                idem: str | None = None) -> dict:
@@ -374,6 +433,8 @@ class Coordinator:
                                       {"task": task, "passed": ok, "evidence": {
                                           "command": t["spec"]["check"], "commit": new if ok else snap, "base": head,
                                           "stale_changes": [c.id for c in pend], "log": why[-1500:]}})
+                if ok:
+                    self._label_reverse(project, t, new)
                 return {"passed": ok, "log": why[-1500:], "stale_changes": len(pend)}
 
         res = go()

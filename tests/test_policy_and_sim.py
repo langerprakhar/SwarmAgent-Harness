@@ -102,3 +102,12 @@ def test_no_staleness_means_no_coordination_failures():
 def test_budget_caps_voluntary_coordination():
     tight = Scenario(n_tasks=15, change_rate=0.6, dep_density=4, coord_budget=0.01)
     assert simulate(tight, VersionCheck(), 1)["denied"] > 0
+
+
+def test_vanishing_test_ids_are_not_harm():
+    from sharewave.bench.history import broken_tests
+    before = {"C::t[12:00:01]": True, "C::a": True, "C::b": False}
+    assert broken_tests(before, {"C::t[12:00:09]": True, "C::a": True}) == set()
+    assert broken_tests(before, {"C::a": False, "C::b": False}) == {"C::a"}
+    assert broken_tests(before, {"<collection>": False}) == {"C::t[12:00:01]", "C::a"}
+    assert broken_tests(before, {}) == {"C::t[12:00:01]", "C::a"}

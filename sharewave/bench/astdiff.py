@@ -94,9 +94,8 @@ def describe_change(old: str | None, new: str | None) -> ModuleChange:
         elif s not in o:
             kinds[s] = "added"
         elif o[s] != n[s]:
-            k = _signature_kind(o[s][1], n[s][1])
-            if k is None and o[s][2:] != n[s][2:]:
-                k = "signature"  # a property that becomes a method changes every call site
+            # a property that becomes a method changes every call site, whatever its arguments say
+            k = "signature" if o[s][2:] != n[s][2:] else _signature_kind(o[s][1], n[s][1])
             if k:
                 kinds[s] = k
             elif o[s][0] != n[s][0]:

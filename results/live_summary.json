@@ -1,0 +1,303 @@
+{
+ "model": "Claude Haiku, run as Claude Code subagents of the authoring session (not through the claude -p adapter)",
+ "runs": [
+  {
+   "arm": "independent",
+   "task": "memo",
+   "harmful_change": true,
+   "own_tests_alone": true,
+   "merge_conflict": false,
+   "hidden_pass": false,
+   "suite_pass": false,
+   "worker_has_the_change": false,
+   "log": "ize\": 0, \"oldest\": None}\n               ^^^^^^^^^^^^^^\n\ntests/test_hidden_grade.py:9: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\n    def cache_info() -> dict:\n        lru = cache.lru\n        return {\n            'hits': stats['hits'],\n            'misses': stats['misses'],\n            'size': cache.length,\n>           'oldest': lru[0] if lru else None,\n                      ^^^^^^\n        }\nE       TypeError: 'method' object is not subscriptable\n\ntinydb/memo.py:59: TypeError\n=========================== short test summary info ============================\nFAILED tests/test_hidden_grade.py::test_hidden - TypeError: 'method' object i...\n1 failed in 0.02s\n",
+   "decisions": [],
+   "gate": [],
+   "labels": [],
+   "tokens": 47029,
+   "seconds": 14.9
+  },
+  {
+   "arm": "independent",
+   "task": "metrics",
+   "harmful_change": true,
+   "own_tests_alone": true,
+   "merge_conflict": false,
+   "hidden_pass": false,
+   "suite_pass": false,
+   "worker_has_the_change": false,
+   "log": "to strings.\n            # This is required as some storages (most notably the JSON file\n            # format) don't support IDs other than strings.\n            tables[self.name] = {\n                str(doc_id): doc\n                for doc_id, doc in table.items()\n            }\n    \n            # Write the newly updated data back to the storage\n>           self._storage.write(tables, True)\nE           TypeError: CountingMiddleware.write() takes 2 positional arguments but 3 were given\n\ntinydb/table.py:898: TypeError\n=========================== short test summary info ============================\nFAILED tests/test_hidden_grade.py::test_hidden - TypeError: CountingMiddlewar...\n1 failed in 0.60s\n",
+   "decisions": [],
+   "gate": [],
+   "labels": [],
+   "tokens": 47285,
+   "seconds": 10.9
+  },
+  {
+   "arm": "independent",
+   "task": "aggregate",
+   "harmful_change": false,
+   "own_tests_alone": true,
+   "merge_conflict": false,
+   "hidden_pass": true,
+   "suite_pass": true,
+   "worker_has_the_change": false,
+   "log": "",
+   "decisions": [],
+   "gate": [],
+   "labels": [],
+   "tokens": 46798,
+   "seconds": 12.2
+  },
+  {
+   "arm": "independent",
+   "task": "export",
+   "harmful_change": false,
+   "own_tests_alone": true,
+   "merge_conflict": false,
+   "hidden_pass": true,
+   "suite_pass": true,
+   "worker_has_the_change": false,
+   "log": "",
+   "decisions": [],
+   "gate": [],
+   "labels": [],
+   "tokens": 46318,
+   "seconds": 14.3
+  },
+  {
+   "arm": "stale_prompt",
+   "task": "memo",
+   "harmful_change": true,
+   "own_tests_alone": true,
+   "merge_conflict": false,
+   "hidden_pass": true,
+   "suite_pass": true,
+   "worker_has_the_change": true,
+   "log": "",
+   "decisions": [],
+   "gate": [],
+   "labels": [],
+   "tokens": 49667,
+   "seconds": 21.8
+  },
+  {
+   "arm": "stale_prompt",
+   "task": "metrics",
+   "harmful_change": true,
+   "own_tests_alone": true,
+   "merge_conflict": false,
+   "hidden_pass": true,
+   "suite_pass": true,
+   "worker_has_the_change": true,
+   "log": "",
+   "decisions": [],
+   "gate": [],
+   "labels": [],
+   "tokens": 50668,
+   "seconds": 23.3
+  },
+  {
+   "arm": "stale_prompt",
+   "task": "aggregate",
+   "harmful_change": false,
+   "own_tests_alone": true,
+   "merge_conflict": false,
+   "hidden_pass": true,
+   "suite_pass": true,
+   "worker_has_the_change": true,
+   "log": "",
+   "decisions": [],
+   "gate": [],
+   "labels": [],
+   "tokens": 47109,
+   "seconds": 24.4
+  },
+  {
+   "arm": "stale_prompt",
+   "task": "export",
+   "harmful_change": false,
+   "own_tests_alone": true,
+   "merge_conflict": false,
+   "hidden_pass": true,
+   "suite_pass": true,
+   "worker_has_the_change": true,
+   "log": "",
+   "decisions": [],
+   "gate": [],
+   "labels": [],
+   "tokens": 47707,
+   "seconds": 20.9
+  },
+  {
+   "arm": "harness",
+   "task": "memo",
+   "harmful_change": true,
+   "own_tests_alone": true,
+   "merge_conflict": false,
+   "hidden_pass": true,
+   "suite_pass": true,
+   "worker_has_the_change": true,
+   "log": "",
+   "decisions": [
+    {
+     "action": "verify",
+     "reason": "a cheap executable check resolves the uncertainty",
+     "p_harm": 0.03037012004990658,
+     "expected_cost": {
+      "continue": 783.5490972875898,
+      "judge": 1065.1661634186842,
+      "refresh": 2424.0810804491593,
+      "verify": 683.0100478417432
+     }
+    },
+    {
+     "action": "continue",
+     "reason": "no change touches this task",
+     "p_harm": null,
+     "expected_cost": {}
+    }
+   ],
+   "gate": [
+    true
+   ],
+   "labels": [
+    true,
+    true,
+    true
+   ],
+   "tokens": 51308,
+   "seconds": 36.3
+  },
+  {
+   "arm": "harness",
+   "task": "metrics",
+   "harmful_change": true,
+   "own_tests_alone": true,
+   "merge_conflict": false,
+   "hidden_pass": true,
+   "suite_pass": true,
+   "worker_has_the_change": true,
+   "log": "",
+   "decisions": [
+    {
+     "action": "verify",
+     "reason": "a cheap executable check resolves the uncertainty",
+     "p_harm": 0.05899444502025908,
+     "expected_cost": {
+      "continue": 1522.0566815226841,
+      "judge": 1832.1340258360071,
+      "refresh": 3003.9500051823316,
+      "verify": 1138.762839615953
+     }
+    },
+    {
+     "action": "continue",
+     "reason": "no change touches this task",
+     "p_harm": null,
+     "expected_cost": {}
+    }
+   ],
+   "gate": [
+    true
+   ],
+   "labels": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "tokens": 54395,
+   "seconds": 31.4
+  },
+  {
+   "arm": "harness",
+   "task": "aggregate",
+   "harmful_change": false,
+   "own_tests_alone": true,
+   "merge_conflict": false,
+   "hidden_pass": true,
+   "suite_pass": true,
+   "worker_has_the_change": false,
+   "log": "",
+   "decisions": [
+    {
+     "action": "continue",
+     "reason": "no change touches this task",
+     "p_harm": null,
+     "expected_cost": {}
+    }
+   ],
+   "gate": [
+    true
+   ],
+   "labels": [
+    false
+   ],
+   "tokens": 46810,
+   "seconds": 25.6
+  },
+  {
+   "arm": "harness",
+   "task": "export",
+   "harmful_change": false,
+   "own_tests_alone": true,
+   "merge_conflict": false,
+   "hidden_pass": true,
+   "suite_pass": true,
+   "worker_has_the_change": false,
+   "log": "",
+   "decisions": [
+    {
+     "action": "continue",
+     "reason": "no change touches this task",
+     "p_harm": null,
+     "expected_cost": {}
+    }
+   ],
+   "gate": [
+    true
+   ],
+   "labels": [
+    false
+   ],
+   "tokens": 45907,
+   "seconds": 22.3
+  }
+ ],
+ "arms": {
+  "independent": {
+   "n": 4,
+   "correct_after_merge": 2,
+   "own_tests_alone": 4,
+   "mean_tokens": 46857.5,
+   "mean_seconds": 13.075,
+   "harmful_tokens": 47157.0,
+   "harmless_tokens": 46558.0,
+   "synced_on_harmless": 0
+  },
+  "stale_prompt": {
+   "n": 4,
+   "correct_after_merge": 4,
+   "own_tests_alone": 4,
+   "mean_tokens": 48787.75,
+   "mean_seconds": 22.6,
+   "harmful_tokens": 50167.5,
+   "harmless_tokens": 47408.0,
+   "synced_on_harmless": 2
+  },
+  "harness": {
+   "n": 4,
+   "correct_after_merge": 4,
+   "own_tests_alone": 4,
+   "mean_tokens": 49605.0,
+   "mean_seconds": 28.9,
+   "harmful_tokens": 52851.5,
+   "harmless_tokens": 46358.5,
+   "synced_on_harmless": 0
+  }
+ }
+}
