@@ -167,3 +167,16 @@ def test_unfinished_work_is_not_blamed_on_other_peoples_changes(co):
     assert co.speculate("p", co.task("p", "gift"))[0] is None
     new_consumer(tree)
     assert co.speculate("p", co.task("p", "gift"))[0] is False
+
+
+def test_placement_avoids_and_waits_for_work_that_is_being_edited(co):
+    for t, comps in (("one", ["price.py"]), ("two", ["price.py"]), ("three", ["other.py"])):
+        co.add_task("p", t, t, check="true", components=comps)
+    a = co.claim("p", "ann", "one")
+    (Path(a["worktree"]) / "price.py").write_text("def total(items):\n    return 0\n")
+    co.policy.rate = [0.5, 10.0]  # it has learned that such overlaps often hurt
+    assert co.claim("p", "bob")["task"] == "three"
+    with pytest.raises(StoreError) as e:
+        co.claim("p", "cyd")
+    assert e.value.code == "nothing_ready"
+    assert co.claim("p", "cyd", "two")["task"] == "two"  # asking for a task by name overrides placement

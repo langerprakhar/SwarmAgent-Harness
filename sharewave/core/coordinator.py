@@ -24,9 +24,10 @@ PRIOR = Path(__file__).resolve().parent.parent / "policy" / "prior.json"
 
 def default_policy() -> HindsightFreshness:
     """The proposed policy, started from harm rates learned on real development histories."""
-    p = HindsightFreshness(pace=2.0, schedule=True)
+    p = HindsightFreshness(pace=2.0, schedule=True, wait_above=0.05)
     if PRIOR.exists():
         p.model = HarmModel.loads(PRIOR.read_text())
+        p.rate = [0.027, 5.0]  # 15 of 547 named changes did harm in the same histories
     return p
 
 
@@ -132,7 +133,12 @@ class Coordinator:
                     if set(t["prereqs"]) <= done and task in (None, t["id"])]
             if not opts:
                 raise StoreError("nothing_ready", "no task is ready to claim")
-            best = max(opts, key=lambda t: (t["priority"], t["skill"] in a["skills"], -t["attempts"]))
+            clash = {t["id"]: self._interference(project, t) for t in opts} if task is None else {}
+            cap = self.policy.wait_above
+            if clash and cap is not None and all(clash[t["id"]] > cap * t["effort"] for t in opts):
+                raise StoreError("nothing_ready", "every ready task overlaps work in progress; try again when it lands")
+            best = max(opts, key=lambda t: (t["priority"], -round(clash.get(t["id"], 0.0) / t["effort"], 3),
+                                            t["skill"] in a["skills"], -t["attempts"]))
             view = {c["id"]: c["version"] for c in self.store.rows("SELECT * FROM components WHERE project=?", project)}
             view |= {"req:" + r["key"]: r["rev"] for r in self.requirements(project)}
             fence = best["fence"] + 1
@@ -141,6 +147,7 @@ class Coordinator:
                                "fence": fence, "view": view})
             return {"task": best["id"], "fence": fence}
 
+        self._load(project)
         with self.store.tx():
             self.recover(project)
             got = self.store.once(project, idem, ["claim", agent, task], go)
@@ -156,15 +163,29 @@ class Coordinator:
         self.store.append(project, "task.released", agent, AGENT, {"task": task})
         return {"released": task}
 
+    def _interference(self, project: str, t: dict) -> float:
+        """Expected rework from starting `t` now, beside what others are editing at this moment."""
+        need, direct, shared = set(t["components"]), 0, 0
+        if not need or not getattr(self.policy, "schedule", False):
+            return 0.0
+        for o in self.store.rows("SELECT * FROM tasks WHERE project=? AND state IN ('running','submitted')", project):
+            tree = self.tree(project, o)
+            edited = self._edited(self.repo(project), tree) if tree else set()
+            direct += bool(need & edited)
+            shared += len(need & set(o["components"]) - edited)
+        return self.policy.interference(t["effort"], direct, shared)
+
+    def _edited(self, r: Repo, tree: Path) -> set[str]:
+        dirty = r.git("status", "--porcelain", "-uall", cwd=tree).stdout.splitlines()
+        return {*self._own_files(r, tree), *(l[3:] for l in dirty)}
+
     # ------------------------------------------------------------ staleness
     def pending(self, project: str, t: dict) -> list[Change]:
         """Changes newer than what this task last saw, described from the consumer's side."""
         r, tree = self.repo(project), self.tree(project, t)
         ids: set[str] = set()
         if tree:
-            dirty = r.git("status", "--porcelain", "-uall", cwd=tree).stdout.splitlines()
-            files = {*self._own_files(r, tree), *(l[3:] for l in dirty)}
-            for f in files:
+            for f in self._edited(r, tree):
                 p = tree / f
                 if f.endswith(".py") and p.is_file() and p.stat().st_size < 1_000_000:
                     ids |= identifiers(p.read_text(errors="replace"))
@@ -517,11 +538,13 @@ class Coordinator:
             s = json.loads(row["state"])
             self.policy.model = HarmModel.loads(s["model"])
             self.policy.shares = s["shares"]
+            self.policy.rate = s.get("rate", self.policy.rate)
 
     def _save(self, project: str) -> None:
         if isinstance(self.policy, HindsightFreshness):
             self.store.append(project, "policy.saved", "coordinator", SYSTEM, {"state": json.dumps(
-                {"model": self.policy.model.dumps(), "shares": self.policy.shares})})
+                {"model": self.policy.model.dumps(), "shares": self.policy.shares,
+                 "rate": self.policy.rate})})
 
     def status(self, project: str) -> dict:
         p = self.store.one("SELECT * FROM projects WHERE id=?", project)

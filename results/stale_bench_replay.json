@@ -12,7 +12,14 @@
  },
  {
   "id": "django__20498_20962",
-  "error": "CalledProcessError: Command '['git', '-C', '/tmp/bench-1sutax78/home/projects/pair/worktrees/pr20962-1', 'apply', '--whitespace=nowarn', '-']' returned non-zero exit status 1."
+  "first_passes": true,
+  "second_passes_alone": true,
+  "second_passes_merged": true,
+  "text_conflict": false,
+  "decision": "continue",
+  "p_harm": 0.04937625090815778,
+  "stale_changes": 2,
+  "log": ""
  },
  {
   "id": "django__20929_21156",
@@ -34,6 +41,212 @@
   "decision": "continue",
   "p_harm": 0.20082997316890094,
   "stale_changes": 4,
+  "log": ""
+ },
+ {
+  "id": "django__19382_20458",
+  "first_passes": true,
+  "second_passes_alone": true,
+  "second_passes_merged": true,
+  "text_conflict": false,
+  "decision": "continue",
+  "p_harm": 0.05731098560715542,
+  "stale_changes": 2,
+  "log": ""
+ },
+ {
+  "id": "django__19017_19401",
+  "first_passes": true,
+  "second_passes_alone": true,
+  "second_passes_merged": true,
+  "text_conflict": false,
+  "decision": "continue",
+  "p_harm": 0.059472494671121034,
+  "stale_changes": 2,
+  "log": ""
+ },
+ {
+  "id": "django__19535_20380",
+  "first_passes": true,
+  "second_passes_alone": true,
+  "second_passes_merged": true,
+  "text_conflict": false,
+  "decision": "continue",
+  "p_harm": 0.06023499239663965,
+  "stale_changes": 2,
+  "log": ""
+ },
+ {
+  "id": "django__17916_20309",
+  "first_passes": true,
+  "second_passes_alone": true,
+  "second_passes_merged": true,
+  "text_conflict": false,
+  "decision": "continue",
+  "p_harm": 0.05056797545925873,
+  "stale_changes": 2,
+  "log": ""
+ },
+ {
+  "id": "django__18361_19152",
+  "first_passes": true,
+  "second_passes_alone": true,
+  "second_passes_merged": true,
+  "text_conflict": false,
+  "decision": "continue",
+  "p_harm": 0.7695232603222476,
+  "stale_changes": 14,
+  "log": ""
+ },
+ {
+  "id": "django__17885_20184",
+  "first_passes": true,
+  "second_passes_alone": true,
+  "second_passes_merged": true,
+  "text_conflict": false,
+  "decision": "continue",
+  "p_harm": 0.18163168140582553,
+  "stale_changes": 3,
+  "log": ""
+ },
+ {
+  "id": "django__19277_21046",
+  "error": "CalledProcessError: Command '['git', '-C', '/tmp/bench-zxyzaon9/home/projects/pair/worktrees/pr21046-1', 'apply', '--whitespace=nowarn', '-C1', '-']' returned non-zero exit status 1."
+ },
+ {
+  "id": "django__19088_21046",
+  "error": "CalledProcessError: Command '['git', '-C', '/tmp/bench-aihg0dti/home/projects/pair/worktrees/pr21046-1', 'apply', '--whitespace=nowarn', '-C1', '-']' returned non-zero exit status 1."
+ },
+ {
+  "id": "django__19522_19779",
+  "first_passes": true,
+  "second_passes_alone": true,
+  "second_passes_merged": true,
+  "text_conflict": false,
+  "decision": "continue",
+  "p_harm": 0.0880856740079633,
+  "stale_changes": 5,
+  "log": ""
+ },
+ {
+  "id": "django__19469_19519",
+  "first_passes": true,
+  "second_passes_alone": true,
+  "second_passes_merged": true,
+  "text_conflict": false,
+  "decision": "continue",
+  "p_harm": 0.05851161655289194,
+  "stale_changes": 2,
+  "log": ""
+ },
+ {
+  "id": "django__19088_20495",
+  "first_passes": true,
+  "second_passes_alone": true,
+  "second_passes_merged": true,
+  "text_conflict": false,
+  "decision": "continue",
+  "p_harm": 0.11440072011484659,
+  "stale_changes": 6,
+  "log": ""
+ },
+ {
+  "id": "django__19342_19478",
+  "first_passes": true,
+  "second_passes_alone": true,
+  "second_passes_merged": true,
+  "text_conflict": false,
+  "decision": "continue",
+  "p_harm": 0.06155217768879706,
+  "stale_changes": 2,
+  "log": ""
+ },
+ {
+  "id": "django__19459_19478",
+  "first_passes": true,
+  "second_passes_alone": true,
+  "second_passes_merged": true,
+  "text_conflict": false,
+  "decision": "continue",
+  "p_harm": 0.26441557620351297,
+  "stale_changes": 8,
+  "log": ""
+ },
+ {
+  "id": "django__18450_19401",
+  "first_passes": true,
+  "second_passes_alone": true,
+  "second_passes_merged": true,
+  "text_conflict": false,
+  "decision": "continue",
+  "p_harm": 0.26155040297190846,
+  "stale_changes": 11,
+  "log": ""
+ },
+ {
+  "id": "django__21187_21283",
+  "first_passes": true,
+  "second_passes_alone": true,
+  "second_passes_merged": true,
+  "text_conflict": false,
+  "decision": "continue",
+  "p_harm": 0.06300212872462652,
+  "stale_changes": 2,
+  "log": ""
+ },
+ {
+  "id": "django__19007_19218",
+  "first_passes": true,
+  "second_passes_alone": true,
+  "second_passes_merged": true,
+  "text_conflict": false,
+  "decision": "continue",
+  "p_harm": 0.17755442992323955,
+  "stale_changes": 4,
+  "log": ""
+ },
+ {
+  "id": "django__17890_19007",
+  "first_passes": true,
+  "second_passes_alone": true,
+  "second_passes_merged": true,
+  "text_conflict": false,
+  "decision": "judge",
+  "p_harm": 0.4938564327330628,
+  "stale_changes": 3,
+  "log": ""
+ },
+ {
+  "id": "django__20273_21290",
+  "first_passes": true,
+  "second_passes_alone": true,
+  "second_passes_merged": true,
+  "text_conflict": false,
+  "decision": "judge",
+  "p_harm": 0.36520873590811187,
+  "stale_changes": 4,
+  "log": ""
+ },
+ {
+  "id": "django__19602_21156",
+  "first_passes": true,
+  "second_passes_alone": true,
+  "second_passes_merged": true,
+  "text_conflict": false,
+  "decision": "continue",
+  "p_harm": 0.10565512802726773,
+  "stale_changes": 8,
+  "log": ""
+ },
+ {
+  "id": "django__19334_19519",
+  "first_passes": true,
+  "second_passes_alone": true,
+  "second_passes_merged": true,
+  "text_conflict": false,
+  "decision": "continue",
+  "p_harm": 0.0562031877261403,
+  "stale_changes": 2,
   "log": ""
  }
 ]

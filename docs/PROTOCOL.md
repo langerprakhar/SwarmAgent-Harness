@@ -78,3 +78,25 @@ refreshes, Jain fairness, Brier score.
      seed, and new seeds 50000 to 50059. This paragraph and the code were committed before the set was run.
    * Makespan is reported next to the primary metrics, because waiting is invisible to a per-token metric.
    * Ablations use the confirmation set and remove one part of `cfac_sched` at a time.
+3. **Mining stopped on time.** The code-history miner was stopped after 678 commits, when the time set aside had
+   run out. The labels had not been inspected at that point.
+4. **Wider starting posterior.** Rows from one commit are not independent, so the posterior carried over from the
+   development repositories is widened by the mean number of rows per commit. Chosen before held-out history
+   results were seen.
+5. **Label correction, after held-out results were seen.** 131 harmful pairs included 11 for documentation-only
+   changes. The cause was test ids built from the clock: an id missing from the second run had counted as a
+   failure. A missing test now counts only when its module no longer collects. Every commit with a harmful row was
+   run again under the new rule, on both splits, which left 69. The rule can only remove labels. The learned rule
+   tied or lost to simple rules before and after.
+6. **Runtime changes after the live runs.** Blame goes to the changes a consumer names when one commit makes
+   several; early refreshes are labelled by reverse replay; empty snapshots give no label; a test-merge is
+   inconclusive when the work does not pass alone; and learned placement was added to the runtime. The 12 recorded
+   live runs used the earlier code. None of this affects the simulator results.
+7. **Broadcast excluded from "best baseline".** It runs out of tokens and finishes under half the correct work of
+   the best policy in some scenarios, so its low failure count is not a win. The rule (at least half of the best
+   policy's correct work) was set after seeing this. Broadcast stays in the raw results.
+8. **Oracle.** The serial oracle is told which changes do harm but still acts one step at a time. It lost to
+   `cfac_sched` in C03, so it is a strong reference and not an upper bound.
+9. **Three agents at once, added after the live study.** One exploratory run with no comparison group, on the
+   current runtime. Trace: `results/live_traces/team.jsonl`. One submission failed at the merge gate after the
+   controller had chosen the cheaper "read the notice" option.
